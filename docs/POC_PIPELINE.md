@@ -1,29 +1,47 @@
-﻿# POC pipeline and critical use cases
+# ACC POC pipeline
 
-## Why these two cases
-The demo needs two recognizable ADAS behaviors that can be expressed as observable, replayable signals. Use the following source-grounded hypotheses, and do not present either as a universal failure mode:
+## Use case
 
-- **LDWS curved lane + degraded marking visibility:** NTSB's HIR-24-08 states that faded markings, poor lighting, glare, fog and obstacles can affect lane-departure system reliability when the camera cannot consistently detect markings. Euro NCAP's lateral support protocol describes lane departure warning behavior and test context. CARLA 0.9.11's lane-invasion sensor is based on OpenDRIVE geometry, so ground-truth lane crossing must be distinguished from the simulated camera/visibility signal. Demonstrate an observable warning-delay / missed-warning hypothesis only if the POC's perception proxy supports it; otherwise demonstrate evidence gap and scenario coverage, not a simulated warning failure.
-- **ACC adjacent-lane cut-in:** EU road-safety thematic review discusses limitations and context dependence of ACC/LC on curved roads and driver understanding. IIHS describes ACC following-distance behavior and reports test findings that systems are not ready for speed control in all traffic situations. Use a controlled CARLA cut-in to visualize relative distance/speed and response. Do not call it a crash reconstruction or claim source research proves this exact trajectory.
+A slower vehicle moves from the adjacent lane into the ego vehicle's path. The validation question is: **does increasing the configured following-gap setting change when the ACC demonstrator asks the ego vehicle to brake, and what gap is measured afterward?**
 
-## Full pipeline (thin vertical slice)
-1. **Scenario manifest:** stable scenario ID, feature, ODD/config, intended question, source citations, provenance class, run seed and configured assessment parameters.
-2. **Evidence acquisition:** replay fixture mode first; CARLA 0.9.11 collection mode as a second adapter. Record CARLA version, map, weather, scenario parameters, sim time, actor IDs, sensor/API source and run ID. Fail visibly when metadata is missing.
-3. **Normalization:** validate typed input; normalize units; preserve raw source files and hashes; reject invalid time ordering and missing metrics.
-4. **Deterministic analysis:** compute clearly-defined values (ACC relative gap/time headway and response timing; LDWS lane event / warning timing / confidence only where measured). Compare against versioned demo parameters; classify `PASS`, `INVESTIGATE`, `FAIL`, or `NOT EVALUATED` without silent defaults.
-5. **Finding and proposed response:** link every finding to evidence and source; present a proposed engineering action with rationale and uncertainty. Don't assert that the change is validated until a before/after run supports it.
-6. **Visualization:** one polished dashboard/report with scenario storyboard, synchronized traces, baseline/after overlay, finding cards, source references, caveats, and run provenance. Lightweight browser rendering; no 3D visualization requirement for the first slice.
-7. **Export:** JSON machine record, Markdown engineering report, compact static images if needed, and reproducibility metadata. Keep outputs on G:.
-8. **Verification:** replay determinism, schema validation, metric spot checks, CARLA smoke collection, and report-output audit. Record only actual command outcomes.
+IIHS road and track work describes the limits of current driver-assistance behavior in traffic situations. This source motivates testing a cut-in response; it does not establish that this exact scenario is a production failure. See [REF-ACC-01](REFERENCE_REGISTER.md#reference-register).
 
-## Demo narrative
-- **Problem:** two sourced ADAS edge cases, stated carefully.
-- **Setup:** present ODD and controlled scenario parameters; identify what is a standard/source statement versus POC parameter.
-- **Evidence:** replay/real CARLA timeline and raw signals.
-- **Finding:** show precisely which measured signal crossed which configured criterion, including uncertainty and missing data.
-- **Proposed rectification:** for LDWS, test warning strategy/visibility-quality gating or an engineer-authored calibration change; for ACC, test a more conservative cut-in response or gap-control calibration. These are candidate software behaviors, not production fixes.
-- **Before/after:** rerun identical seed/config, overlay traces, and show whether configured measures improved and what regressions remain.
-- **Boundary:** simulation result is a POC, not road validation or safety certification.
+## Current implementation
 
-## Runtime approach
-Keep the existing CARLA 0.9.11 installation and its supplied Python environment untouched. Create the project's own small environment under `G:\NightShift_H\ODD-Sentinel\.venv` only after confirming compatibility. CARLA runs one scenario at a time in synchronous mode and reduced resolution; use no training, no large model downloads and no full-resolution video by default. Investigate disk quotas/cleanup for generated logs and frames.
+1. Connect to CARLA 0.9.11 Town03 using the supplied Python 3.7.9 environment.
+2. Select a straight road segment with a same-direction adjacent lane and spawn ego/target vehicles clear of existing actors.
+3. Apply synchronous fixed-step simulation (`0.1 s`). Ego vehicle uses CARLA physics and longitudinal `VehicleControl`; target is a deterministic, kinematic CARLA actor that cuts into ego's lane.
+4. Replay the same scenario seed/config twice: baseline `1.2 s` POC time gap and candidate `1.8 s` POC time gap.
+5. Record CARLA actor positions, lane occupancy, vehicle speeds, relative speed, longitudinal gap, time headway, controller commands, brake events and simulation time in CSV.
+6. Derive metrics directly from the stored trace and generate a static HTML visualization, JSON analysis, Markdown summary and SHA-256 file manifest.
+
+## Evidence meaning
+
+- **CARLA observations:** actor/map positions and speed values from the simulator.
+- **Controller outputs:** commands from this project's simple ACC proof-of-concept logic.
+- **Derived values:** gap and time headway calculated from synchronized CARLA trace rows.
+- **POC settings:** speed targets, gap settings and deceleration logic authored for the demo; not OEM or regulatory thresholds.
+- **Not evaluated:** camera images, sensor noise/delay, perception tracking, road-user behavior outside the scenario, and production-vehicle safety.
+
+CARLA's actor state gives the controller perfect target information. This first slice validates scenario plumbing and a measured controller response, not sensor perception.
+
+## Run evidence layout
+
+Each collector invocation creates a unique `runs/<run-id>/` folder:
+
+```text
+run.log
+comparison.json
+report.html
+report.json
+summary.md
+SHA256SUMS.txt
+baseline/  samples.csv, events.json, metrics.json, scenario.json, metadata.json
+candidate/ samples.csv, events.json, metrics.json, scenario.json, metadata.json
+```
+
+Failed setup attempts and diagnostics remain in their own run folders. Only a completed pair with an actual cut-in and response is used in a finding. Run evidence is ignored by Git due size; the compact report is tracked separately under `reports/acc-current/`.
+
+## Next work
+
+Add explicit acceptance checks for ego movement, completed lane entry, positive following gap, and expected brake response. Then rerun for repeatability and review the POC controller before adding variants. LDWS and camera/perception work remain deferred.

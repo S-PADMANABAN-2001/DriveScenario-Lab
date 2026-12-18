@@ -1,12 +1,13 @@
 ﻿# Codex instructions — ODD Sentinel
 
 ## Goal
-Deliver a visually clear and technically honest hackathon POC for ADAS validation, focused on one sourced LDWS case and one ACC case, using CARLA 0.9.11 evidence when feasible.
+Deliver a visually clear and technically honest hackathon POC for ADAS validation. The active vertical slice is one sourced ACC cut-in case using CARLA 0.9.11. LDWS is deferred until ACC is complete and repeatable.
 
 ## Non-negotiable constraints
 - Repository root is `G:\NightShift_H\ODD-Sentinel`. Put new virtual environments, package caches, generated outputs and run evidence under `G:\NightShift_H`; do not fill the system drive.
 - CARLA is installed at `F:\CARLA_0.9.11`, with its existing Python environment at `F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env`. Do not change or upgrade CARLA, Unreal assets, or that environment. Inspect its Python version and CARLA API compatibility before selecting the app runtime.
 - Work vertically: make a complete, small, verifiable slice before broadening scope. Prefer deterministic, debuggable engineering code and light dependencies. Design for 16 GB RAM / 4 GB GPU; no assumed local LLM or GPU-heavy perception model.
+- Current priority is real ACC simulation data and a plain-language report. Do not spend time expanding synthetic fixtures or polishing LDWS until the CARLA ACC comparison is reproducible.
 - Every claim and parameter has a reference, provenance, or explicit POC label. Never invent a standard limit, OEM threshold, incident, measured performance, or successful execution. Separate published-source statements, CARLA ground truth, derived metrics, and illustrative fixtures in both UI and report.
 - The CARLA lane-invasion sensor uses map/OpenDRIVE geometry; do not describe it as camera perception. Do not imply CARLA outputs validate production vehicle safety.
 - Do not claim ISO 26262/SOTIF compliance or certification. Do not auto-approve an automotive requirement or safety decision.

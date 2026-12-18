@@ -1,33 +1,38 @@
-﻿# ODD Sentinel
+# ODD Sentinel
 
-**From requirements to a defensible ADAS validation result.**
+**From a real CARLA scenario to a clear ACC finding.**
 
-ODD Sentinel is a resource-conscious ADAS validation POC. It ingests engineering requirements and CARLA 0.9.11 evidence, analyzes one carefully scoped LDWS and one ACC use case, and presents the result as an evidence-linked visual story: scenario → expected behavior → observed evidence → finding → proposed engineering response → verification status.
+ODD Sentinel is a resource-conscious hackathon proof of concept for checking Advanced Driver Assistance Systems (ADAS). The current slice focuses on one Adaptive Cruise Control (ACC) situation: a slower car cuts into the lane ahead. It runs the scenario in CARLA 0.9.11, records what the ego car and target do, compares two following-gap settings, and makes the result understandable to a non-specialist.
 
-This is a validation and evidence workflow, not a production ADAS controller. It does not claim safety certification or infer safety from a passing software check.
+## Current result
 
-## Hardware and storage contract
-- Project root: `G:\NightShift_H\ODD-Sentinel`.
-- Keep repository, application environment, caches, generated assets and run evidence under `G:\NightShift_H`.
-- Existing CARLA install: `F:\CARLA_0.9.11`; existing CARLA Python environment: `F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env`. Treat these as external dependencies and do not modify them.
-- Target 16 GB RAM and 4 GB GPU: begin with one CARLA client, low resolution, one scenario at a time, synchronous stepping, short runs, compressed evidence, and no local large language/vision model. Prefer deterministic calculations and lightweight charts; GPU visualization is optional.
+A real paired CARLA run is available in [the ACC report](reports/acc-current/report.html). The 1.8-second POC setting requested braking 0.3 seconds earlier than the 1.2-second baseline in that run; the candidate also kept a larger measured minimum gap. These are results from one repeatable simulation, not road-test or safety claims.
 
-## Demo use cases
-1. **LDWS:** unintended lane departure on a curve with reduced lane-marking visibility. Show warning timing and an explicitly experimental visibility proxy only when supported by the evidence. CARLA's built-in lane-invasion sensor uses map/OpenDRIVE geometry; it is ground-truth lane-crossing evidence, not camera perception.
-2. **ACC:** an adjacent vehicle cuts into the host vehicle's following gap. Show relative distance, relative speed, time headway, braking/deceleration response and configured assessment. Criteria are POC parameters, not OEM or regulatory thresholds.
+## Hardware and storage
 
-## First vertical slice — implemented replay mode
-A single local command reads the versioned fixture, computes deterministic ACC headway and LDWS warning-lead metrics, creates side-by-side visual traces, and exports HTML, JSON and Markdown. The report includes linked sources, caveats and explicit synthetic-fixture provenance. Candidate values are illustrative transformations; they do not represent a real rectification or controller result.
+- Project: `G:\NightShift_H\ODD-Sentinel`
+- CARLA 0.9.11: `F:\CARLA_0.9.11`
+- Existing CARLA Python 3.7.9 environment: `F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env`
+- Keep environments, caches, logs, reports and simulation evidence on G:. The supplied CARLA install and environment are used as-is.
+- Target: 16 GB RAM / 4 GB GPU. The ACC slice uses one short, synchronous, sensor-free run pair. It does not load vision models or record video.
 
-### Run it
-The project virtual environment is on G: and uses only the Python standard library:
+## Run the ACC pipeline
+
+Start CARLA with a low-quality window, then run the collector using the supplied CARLA environment:
 
 ```powershell
-G:\NightShift_H\ODD-Sentinel\.venv\Scripts\python.exe G:\NightShift_H\ODD-Sentinel\src\build_replay_report.py
+F:\CARLA_0.9.11\WindowsNoEditor\CarlaUE4.exe -carla-rpc-port=2000 -quality-level=Low -windowed -ResX=640 -ResY=480 -nosound
+F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env\Scripts\python.exe G:\NightShift_H\ODD-Sentinel\src\run_carla_acc.py
 ```
 
-Open `G:\NightShift_H\ODD-Sentinel\reports\demo-replay\report.html` in a browser to view the visual report. Outputs remain in the repository under `reports/demo-replay/`.
+The script writes a unique run folder under `runs/`, including synchronized raw samples, scenario/controller configuration, CARLA metadata, events, metrics, logs, a report, and SHA-256 checksums. To rebuild the report:
 
-## Planned next slices
-See `docs/MILESTONES.md`: first add real CARLA collection for LDWS and ACC, then evidence-backed before/after analysis; after the ADAS POC is stable, complete the hackathon-mandated Omega, Tirion and SonarQube integration, reliability evidence and submission. Do not leave those event requirements optional. Avoid heavyweight packages until the pipeline needs them.
+```powershell
+F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env\Scripts\python.exe G:\NightShift_H\ODD-Sentinel\src\build_acc_report.py --run-dir G:\NightShift_H\ODD-Sentinel\runs\<run-id>
+```
 
+The report uses only the Python standard library and opens offline. CARLA actor/map state is ground truth here; no camera or perception behavior is evaluated. Scenario speeds, following gaps, and controller values are POC settings, not OEM or regulatory requirements.
+
+## Milestones
+
+See [docs/MILESTONES.md](docs/MILESTONES.md) for completed work and the next bounded slices. ACC is active; LDWS is deferred. Omega, Tirion, and SonarQube remain hackathon integration work.
