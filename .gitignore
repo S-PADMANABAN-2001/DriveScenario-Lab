@@ -1,4 +1,4 @@
-﻿# Ignore local runtime state, environments and large evidence by default
+# Ignore local runtime state, environments and large evidence by default
 .venv/
 venv/
 .env
@@ -31,3 +31,7 @@ reports/generated/**
 *.egg-info/
 dist/
 build/
+
+# Small, selected images embedded in the committed client report
+!reports/acc-current/report-assets/*.png
+!reports/acc-current/report-assets/*.svg

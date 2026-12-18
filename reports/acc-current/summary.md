@@ -1,4 +1,4 @@
-# ACC cut-in run acc-cutin-20261218T211035Z
+# ACC cut-in run acc-cutin-20261218T220918Z
 
 ## Plain-language finding
 
@@ -16,7 +16,7 @@ A slower vehicle entered the ego car's lane. The 1.8 s time-gap candidate reques
 
 CARLA 0.9.11, Town03, fixed 0.1 s steps, seed 7. Ego vehicle used CARLA physics and longitudinal `VehicleControl`. The target followed a deterministic kinematic trajectory. Positions and lane occupancy came from CARLA actor/map ground truth; there were no camera or perception sensors. These settings are POC parameters, not OEM or regulatory limits. This run does not establish real-world safety or production readiness.
 
-Scenario/pipeline acceptance: 6 of 6 checks passed (`acceptance.json`). This checks that the demo scenario and response occurred; it is not a safety assessment.
+Scenario/pipeline acceptance: 9 of 9 checks passed (`acceptance.json`). This checks that the demo scenario and response occurred; it is not a safety assessment.
 
 Reference: [IIHS road and track testing of driver-assistance features](https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests).
 

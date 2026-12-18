@@ -1,54 +1,49 @@
-# Milestones — vertical slices
+# Milestones and work plan
 
-Build one complete vertical slice at a time. The active feature is ACC. LDWS work and additional demo concepts stay deferred until ACC is reproducible and explained clearly.
+## M0 Ã¢â‚¬â€ Storage, repository, and runtime: complete
 
-## M0 — Project and runtime setup — complete
+- Local Git repository at `G:\NightShift_H\ODD-Sentinel`; no remote configured, per the user's earlier instruction.
+- CARLA 0.9.11 and supplied Python 3.7.9 environment are used as-is. Node 22, Omega, Tirion, and MinGit live on G:.
+- Runs, checkpoints, security logs, reports, and raw sensor evidence are kept on G:.
 
-- Local repository at `G:\NightShift_H\ODD-Sentinel`; no remote configured, per user direction.
-- Confirmed CARLA 0.9.11 server and supplied Python 3.7.9 binding.
-- Installed Node 22.23.5 and Tirion CLI under G:; no cache, environment or project data has been placed on C:.
-- Verified the 16 GB RAM constraint and used a single low-quality CARLA process at a time.
+## M1 Ã¢â‚¬â€ One client-readable ACC vertical slice: complete
 
-## M1 — Client-facing ACC scenario and CARLA baseline/candidate — first complete slice
+- Scenario: slower same-direction vehicle cuts in ahead of the ACC ego car on Town03.
+- Versioned manifest at `data/scenarios/acc_cutin_v1.json` drives map, seed, speeds, cut-in timing, time gaps, and sensor settings.
+- Synchronous fixed 0.1-second simulation; compare 1.2 s baseline against 1.8 s candidate.
+- Front RGB (640Ãƒâ€”360) and roof LiDAR (16 channels) are saved with frame/timestamp manifest. Camera truth boxes are labeled CARLA ground truth, never perception results.
+- Latest verified run: `runs/acc-cutin-20261218T220918Z/`. Baseline first brake request 0.9 s / minimum positive gap 8.242 m; candidate 0.6 s / 10.960 m. 140 samples, 34 RGB frames, 170 LiDAR frames per condition; zero callback errors.
+- Nine of nine observable scenario/pipeline checks passed. The offline report shows the cut-in story, measured metrics, camera evidence, point cloud, data origin, source context, and caveats.
 
-- Scenario: a slower vehicle cuts from the adjacent lane in front of the ego car.
-- CARLA 0.9.11 Town03, seed 7, synchronous fixed 0.1-second steps, ego uses CARLA physics and explicit longitudinal control, kinematic target uses CARLA map geometry.
-- Compare a 1.2-second POC following gap with a 1.8-second POC following gap using the same scenario setup.
-- Save raw CSV traces, scenario settings, CARLA/Python metadata, event log, derived metrics, HTML/JSON/Markdown reports and SHA-256 manifest under each run folder.
-- Current completed evidence: `runs/acc-cutin-20261218T211035Z/`; client report: `reports/acc-current/report.html`.
-- Observed in that run: candidate requested braking at 0.6 s vs 0.9 s for baseline; candidate minimum measured positive gap was 10.96 m vs 8.24 m. Six scenario acceptance checks passed. These are results from one paired POC simulation, not proof of real-world safety.
+## M2 Ã¢â‚¬â€ Repeatability and metrics: complete for the demo slice
 
-**Done:** genuine CARLA execution, logged ego/target traces, detected lane entry, observed braking response, compared a candidate setting, gated the run on six observable scenario checks, and generated a nontechnical visual report. Failed setup attempts remain separately logged under `runs/`; they are not used in the finding.
+- Multiple paired runs completed with the candidate braking earlier and retaining a larger measured minimum gap.
+- Raw traces, events, metrics, CARLA/Python metadata, callback errors, scenario config, and hashes are retained per run.
+- Small metric variation across runs is reported as measured; no bit-exact or safety claim is made.
 
-## M2 — ACC repeatability and controller credibility — in progress
+## M3 Ã¢â‚¬â€ Requirement traceability and provenance: implemented
 
-- **Complete:** reran the same scenario and seed. Both runs requested candidate braking at 0.6 s vs baseline at 0.9 s; the candidate kept the larger minimum gap in both pairs. Minimum baseline gap differed slightly (7.99 m and 8.24 m), so reports preserve actual values rather than claim bit-exact repeatability.
-- **Complete:** collector acceptance checks require 140 samples per run, ego movement, lane entry, brake requests, earlier candidate braking, and a larger candidate minimum positive gap. The verified repeat passed all six.
-- Improve the deliberately simple POC controller and document its equations, actuation limits and limitations. Keep trace fields tied to the active controller implementation.
-- Add a small number of controlled variants (initial gap and target speed) only after the main baseline/candidate pair is stable.
-- Keep all reruns, diffs and analysis in G:.
+- `requirements/acc_traceability.json` maps project requirements to scenario inputs and evidence artifacts.
+- `requirements-validation.json` is emitted per Omega run. Acceptance validates observable demo behavior and evidence presence; it does not make a safety or compliance decision.
+- IIHS source is motivation/context only; numeric values and requirements are project-authored POC choices.
 
-## M3 — Source-linked requirement and review
+## M4 Ã¢â‚¬â€ Hackathon tools and quality workflow: working local slice
 
-- Translate the ACC use case into a plain-language, source-linked validation question using the reference register.
-- Separate the published limitation from this project's authored scenario and POC settings.
-- Add one exact scenario manifest and traceability mapping from question → expected observation → measured result → proposed response → rerun.
+- Omega 1.5.0 successfully orchestrated six deterministic, checkpointed tool roles: scenario/provenance, CARLA execution, evidence analysis, requirement checking, static security review, and artifact hashing.
+- Stage events/checkpoints are stored under `runs/omega-orchestrations/`; each run stores a SHA-256 artifact manifest.
+- Local security review checks for likely embedded credentials and Git whitespace issues. It is intentionally bounded, not a penetration test or dependency audit.
+- Tirion is installed, but its model-backed coding action needs a provider configured locally. It must not be described as an executing LLM agent until that is available.
+- SonarQube Cloud integration is not configured: it requires binding a connected GitHub repository. The repository remains local and has no remote.
 
-## M4 — Hackathon-mandated tools and quality pipeline
+## M5 Ã¢â‚¬â€ Reliability and submission evidence: in progress
 
-- Omega must orchestrate a real end-to-end task with durable checkpoints and idempotent evidence output.
-- Tirion must perform a bounded code task in this repository with reviewed changes.
-- SonarQube Cloud must run in CI and provide an actual quality gate; configure it once a repository connection is available.
-- Record actual installs, configurations, runs, approvals and failures. Keep tool state/cache on G: and within hardware constraints.
+- Six-hour unattended runner is implemented as `scripts/run_acc_6h.ps1`. It runs full Omega/CARLA cycles, writes JSONL cycle logs and recovery checkpoint, checks acceptance/evidence and free memory, and stops on failed gates or low memory.
+- **Not yet complete:** the six-hour runner has not been executed; do not claim its soak passed until `result.json` reports `completed`.
+- Next: run the soak in a monitored window, review all cycle results, verify final checksums, and capture a concise demo walkthrough.
 
-**Current constraints:** Tirion CLI is installed but needs a locally configured provider credential before it can make code changes. The repo is intentionally local and has no GitHub remote; SonarQube Cloud requires a connected GitHub repository. Do not send API keys in chat or create a remote without user direction.
+## Deferred / external blockers
 
-## M5 — Reliability and submission evidence
-
-- After the ACC pipeline is stable, implement the required unattended six-hour run and deliberate power-loss/resume test using Omega's durable workflow pattern.
-- Record real run logs, recovery point, checksum verification, and final status.
-- Complete the public-repository/license/CI, three-minute demo, required feedback forms, and submission checklist when the user authorizes publication and a remote is available.
-
-## Deferred
-
-LDWS, visibility proxies, camera perception, broad scenario coverage, advanced dashboard features and additional ADAS functions remain deferred until M2–M5 obligations for the ACC slice are met.
+- LDWS, perception models, broad ODD/scenario coverage, high-quality video, and safety certification claims are outside the current ACC slice.
+- Actual model-backed Tirion/Omega specialist judgments require a locally configured provider. No API key should be sent through chat.
+- SonarQube Cloud CI and remote Git pushes require a connected repository and remote URL; none is configured.
+- Public release/license, three-minute demo, hackathon submission forms, and external feedback are still pending.

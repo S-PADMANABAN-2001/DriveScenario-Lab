@@ -1,0 +1,11 @@
+{
+    "checked_utc":  "2026-12-18T22:16:48.0806815Z",
+    "diff_output":  [
+
+                    ],
+    "scope":  "Local secret-pattern and whitespace checks only; not a penetration test or complete dependency audit.",
+    "diff_check_exit":  0,
+    "findings":  [
+
+                 ]
+}
