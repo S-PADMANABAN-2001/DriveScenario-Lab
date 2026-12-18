@@ -1,0 +1,299 @@
+{
+  "schema_version": "0.1",
+  "run_id": "REPLAY-POC-001",
+  "provenance": "ILLUSTRATIVE_SYNTHETIC_FIXTURE_NOT_CARLA_EVIDENCE",
+  "criteria_label": "POC_DEMO_PARAMETERS_NOT_OEM_OR_REGULATORY_LIMITS",
+  "criteria": {
+    "type": "POC_DEMO_PARAMETERS_NOT_OEM_OR_REGULATORY_LIMITS",
+    "acc_min_time_headway_s": 1.2,
+    "ldws_min_warning_lead_s": 0.5
+  },
+  "scenarios": [
+    {
+      "scenario_id": "ACC-CUTIN-001",
+      "feature": "ACC",
+      "title": "Adjacent vehicle cuts into ACC following gap",
+      "question": "Does the host vehicle maintain the demo time-headway criterion after a controlled cut-in?",
+      "reference_ids": [
+        "REF-ACC-01",
+        "REF-ACC-02"
+      ],
+      "variants": [
+        {
+          "variant": "baseline",
+          "label": "Baseline POC behavior",
+          "metric_name": "Time headway",
+          "metric_unit": "s",
+          "metric_value": 0.833,
+          "criterion": 1.2,
+          "criterion_text": "minimum headway ≥ POC demo parameter",
+          "status": "INVESTIGATE",
+          "series": [
+            {
+              "time": 0,
+              "value": 1.68
+            },
+            {
+              "time": 1,
+              "value": 1.64
+            },
+            {
+              "time": 2,
+              "value": 1.28
+            },
+            {
+              "time": 3,
+              "value": 0.96
+            },
+            {
+              "time": 4,
+              "value": 0.833
+            },
+            {
+              "time": 5,
+              "value": 0.864
+            },
+            {
+              "time": 6,
+              "value": 1.0
+            },
+            {
+              "time": 7,
+              "value": 1.158
+            }
+          ],
+          "annotation_time": 2.0
+        },
+        {
+          "variant": "candidate",
+          "label": "Candidate POC response",
+          "metric_name": "Time headway",
+          "metric_unit": "s",
+          "metric_value": 1.227,
+          "criterion": 1.2,
+          "criterion_text": "minimum headway ≥ POC demo parameter",
+          "status": "PASS",
+          "series": [
+            {
+              "time": 0,
+              "value": 2.465
+            },
+            {
+              "time": 1,
+              "value": 2.407
+            },
+            {
+              "time": 2,
+              "value": 1.878
+            },
+            {
+              "time": 3,
+              "value": 1.409
+            },
+            {
+              "time": 4,
+              "value": 1.227
+            },
+            {
+              "time": 5,
+              "value": 1.283
+            },
+            {
+              "time": 6,
+              "value": 1.5
+            },
+            {
+              "time": 7,
+              "value": 1.747
+            }
+          ],
+          "annotation_time": 2.0
+        }
+      ],
+      "delta": 0.394
+    },
+    {
+      "scenario_id": "LDWS-CURVE-001",
+      "feature": "LDWS",
+      "title": "Unintended departure on a curved lane with faded markings",
+      "question": "Does a lower-visibility proxy correspond to adequate warning lead in this controlled example?",
+      "reference_ids": [
+        "REF-LDWS-01",
+        "REF-LDWS-02",
+        "REF-CARLA-02"
+      ],
+      "variants": [
+        {
+          "variant": "baseline",
+          "label": "Baseline POC behavior",
+          "metric_name": "Warning activation state (0/1)",
+          "metric_unit": "s",
+          "metric_value": 0.4,
+          "criterion": 0.5,
+          "criterion_text": "warning lead ≥ POC demo parameter",
+          "status": "INVESTIGATE",
+          "series": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1,
+              "value": 0
+            },
+            {
+              "time": 2,
+              "value": 0
+            },
+            {
+              "time": 3,
+              "value": 0
+            },
+            {
+              "time": 4,
+              "value": 0
+            },
+            {
+              "time": 5,
+              "value": 1
+            },
+            {
+              "time": 6,
+              "value": 1
+            }
+          ],
+          "annotation_time": 4.1,
+          "visibility_proxy": [
+            {
+              "time": 0,
+              "value": 0.92
+            },
+            {
+              "time": 1,
+              "value": 0.88
+            },
+            {
+              "time": 2,
+              "value": 0.72
+            },
+            {
+              "time": 3,
+              "value": 0.48
+            },
+            {
+              "time": 4,
+              "value": 0.31
+            },
+            {
+              "time": 5,
+              "value": 0.24
+            },
+            {
+              "time": 6,
+              "value": 0.22
+            }
+          ]
+        },
+        {
+          "variant": "candidate",
+          "label": "Candidate POC response",
+          "metric_name": "Warning activation state (0/1)",
+          "metric_unit": "s",
+          "metric_value": 0.9,
+          "criterion": 0.5,
+          "criterion_text": "warning lead ≥ POC demo parameter",
+          "status": "PASS",
+          "series": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 1,
+              "value": 0
+            },
+            {
+              "time": 2,
+              "value": 0
+            },
+            {
+              "time": 3,
+              "value": 0
+            },
+            {
+              "time": 4,
+              "value": 1
+            },
+            {
+              "time": 5,
+              "value": 1
+            },
+            {
+              "time": 6,
+              "value": 1
+            }
+          ],
+          "annotation_time": 3.6,
+          "visibility_proxy": [
+            {
+              "time": 0,
+              "value": 0.92
+            },
+            {
+              "time": 1,
+              "value": 0.88
+            },
+            {
+              "time": 2,
+              "value": 0.72
+            },
+            {
+              "time": 3,
+              "value": 0.48
+            },
+            {
+              "time": 4,
+              "value": 0.31
+            },
+            {
+              "time": 5,
+              "value": 0.24
+            },
+            {
+              "time": 6,
+              "value": 0.22
+            }
+          ]
+        }
+      ],
+      "delta": 0.5
+    }
+  ],
+  "generated_utc": "2026-12-18T19:54:49Z",
+  "references": {
+    "REF-LDWS-01": {
+      "title": "NTSB HIR-24-08, section 2.3.3.2",
+      "url": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HIR2408.pdf"
+    },
+    "REF-LDWS-02": {
+      "title": "Euro NCAP Lateral Support Systems Test Protocol",
+      "url": "https://cdn.euroncap.com/media/20895/euro-ncap-lss-test-protocol-v10.pdf"
+    },
+    "REF-ACC-01": {
+      "title": "IIHS: Adaptive cruise control, road and track tests",
+      "url": "https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests"
+    },
+    "REF-ACC-02": {
+      "title": "EU Road Safety Thematic Report: ADAS",
+      "url": "https://road-safety.transport.ec.europa.eu/system/files/2022-04/Road_Safety_Thematic_Report_ADAS_2021.pdf"
+    },
+    "REF-CARLA-01": {
+      "title": "CARLA 0.9.11 Python API",
+      "url": "https://carla.readthedocs.io/en/0.9.11/python_api/"
+    },
+    "REF-CARLA-02": {
+      "title": "CARLA lane invasion sensor reference",
+      "url": "https://carla.readthedocs.io/en/0.9.10/ref_sensors/"
+    }
+  }
+}

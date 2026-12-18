@@ -1,0 +1,137 @@
+﻿{
+    "schema_version":  "0.1",
+    "run_id":  "REPLAY-POC-001",
+    "provenance":  "ILLUSTRATIVE_SYNTHETIC_FIXTURE_NOT_CARLA_EVIDENCE",
+    "created_utc":  "2026-12-19T00:00:00Z",
+    "references":  [
+                       "REF-LDWS-01",
+                       "REF-ACC-01",
+                       "REF-CARLA-01",
+                       "REF-CARLA-02"
+                   ],
+    "criteria":  {
+                     "type":  "POC_DEMO_PARAMETERS_NOT_OEM_OR_REGULATORY_LIMITS",
+                     "acc_min_time_headway_s":  1.2,
+                     "ldws_min_warning_lead_s":  0.5
+                 },
+    "scenarios":  [
+                      {
+                          "scenario_id":  "ACC-CUTIN-001",
+                          "feature":  "ACC",
+                          "title":  "Adjacent vehicle cuts into ACC following gap",
+                          "question":  "Does the host vehicle maintain the demo time-headway criterion after a controlled cut-in?",
+                          "cut_in_time_s":  2.0,
+                          "series":  {
+                                         "time_s":  [
+                                                        0,
+                                                        1,
+                                                        2,
+                                                        3,
+                                                        4,
+                                                        5,
+                                                        6,
+                                                        7
+                                                    ],
+                                         "target_range_m":  [
+                                                                42,
+                                                                41,
+                                                                32,
+                                                                24,
+                                                                20,
+                                                                19,
+                                                                20,
+                                                                22
+                                                            ],
+                                         "host_speed_mps":  [
+                                                                25,
+                                                                25,
+                                                                25,
+                                                                25,
+                                                                24,
+                                                                22,
+                                                                20,
+                                                                19
+                                                            ],
+                                         "target_speed_mps":  [
+                                                                  25,
+                                                                  25,
+                                                                  23,
+                                                                  22,
+                                                                  22,
+                                                                  22,
+                                                                  22,
+                                                                  22
+                                                              ]
+                                     },
+                          "variants":  {
+                                           "baseline":  {
+                                                            "label":  "Baseline POC behavior",
+                                                            "range_scale":  1.0,
+                                                            "speed_adjustment_mps":  0.0
+                                                        },
+                                           "candidate":  {
+                                                             "label":  "Candidate POC response",
+                                                             "range_scale":  1.35,
+                                                             "speed_adjustment_mps":  -2.0
+                                                         }
+                                       },
+                          "reference_ids":  [
+                                                "REF-ACC-01",
+                                                "REF-ACC-02"
+                                            ]
+                      },
+                      {
+                          "scenario_id":  "LDWS-CURVE-001",
+                          "feature":  "LDWS",
+                          "title":  "Unintended departure on a curved lane with faded markings",
+                          "question":  "Does a lower-visibility proxy correspond to adequate warning lead in this controlled example?",
+                          "lane_crossing_time_s":  4.5,
+                          "series":  {
+                                         "time_s":  [
+                                                        0,
+                                                        1,
+                                                        2,
+                                                        3,
+                                                        4,
+                                                        5,
+                                                        6
+                                                    ],
+                                         "lateral_offset_m":  [
+                                                                  0.00,
+                                                                  0.05,
+                                                                  0.16,
+                                                                  0.34,
+                                                                  0.58,
+                                                                  0.83,
+                                                                  1.02
+                                                              ],
+                                         "marking_visibility_proxy":  [
+                                                                          0.92,
+                                                                          0.88,
+                                                                          0.72,
+                                                                          0.48,
+                                                                          0.31,
+                                                                          0.24,
+                                                                          0.22
+                                                                      ]
+                                     },
+                          "variants":  {
+                                           "baseline":  {
+                                                            "label":  "Baseline POC behavior",
+                                                            "warning_time_s":  4.1,
+                                                            "confidence_threshold":  0.65
+                                                        },
+                                           "candidate":  {
+                                                             "label":  "Candidate POC response",
+                                                             "warning_time_s":  3.6,
+                                                             "confidence_threshold":  0.65
+                                                         }
+                                       },
+                          "reference_ids":  [
+                                                "REF-LDWS-01",
+                                                "REF-LDWS-02",
+                                                "REF-CARLA-02"
+                                            ]
+                      }
+                  ]
+}
