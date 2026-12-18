@@ -8,7 +8,7 @@ All project tool state, caches, logs, and outputs stay under `G:\NightShift_H`. 
 | Omega | Omega 1.5.0 package + CLI, Node 22 on G:, G:-resident state; tool-driven workflow/checkpoints implemented | Deterministic tools run without a model provider. It does not pretend to make LLM judgments. |
 | Tirion | Tirion CLI 0.5.0.983 on G:, wrapper selects the G: workspace, `TIRION_HOME`, `TIRION_SETTINGS_PATH`, and MinGit 2.56.1 | Provider login is not configured; one bounded ACC review task is ready under `prompts/tirion-acc-review.md`. |
 | MinGit | MinGit 2.56.1 on G: | Used by project wrappers and GitHub operations. |
-| GitHub | `origin` points to `https://github.com/S-PADMANABAN-2001/DriveScenario-Lab.git` | The remote has a starter commit with an MIT license; merge it with local work before pushing. |
+| GitHub | `origin` points to `https://github.com/S-PADMANABAN-2001/DriveScenario-Lab.git` | The remote starter commit and MIT license have been merged; main is tracking the GitHub origin. |
 | SonarQube Cloud | `.github/workflows/sonarqube-cloud.yml` and `sonar-project.properties` prepared | Import this repository into SonarQube Cloud. Create repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`, then repository secret `SONAR_TOKEN`. No scan or quality gate has run yet. |
 
 ## Tirion
@@ -45,4 +45,4 @@ The GitHub Actions workflow uses the official SonarQube scan action and scanner 
 
 ## Six-hour soak
 
-`runs/acc-soak-20261218T221741Z/soak.jsonl` preserves the first attempt: cycles 1–4 passed and cycle 5 failed when CARLA timed out during `world.tick()`. The runner stopped as designed and retained the cycle logs. Improve CARLA timeout/recovery before trying another six-hour run; do not call the first attempt a six-hour pass.
+`runs/acc-soak-20261218T221741Z/soak.jsonl` preserves the first attempt: cycles 1â€“4 passed and cycle 5 failed when CARLA timed out during `world.tick()`. The runner stopped as designed and retained the cycle logs. The collector now allows 30 seconds for CARLA RPC calls; the runner restarts its own server every three passing cycles. A new six-hour attempt still needs to complete before claiming a pass.

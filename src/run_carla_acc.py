@@ -294,7 +294,11 @@ def run_one(client, map_name, gap_s, out_dir, seed):
             manifest_file.close()
         except Exception:
             pass
-        world.apply_settings(original)
+        try:
+            world.apply_settings(original)
+        except Exception:
+            with open(os.path.join(out_dir, "cleanup-error.log"), "w") as cleanup_file:
+                cleanup_file.write(traceback.format_exc())
 
 
 def main():
@@ -329,7 +333,7 @@ def main():
     print("run_id=" + run_id, file=log)
     try:
         client = carla.Client(a.host, a.port)
-        client.set_timeout(10.0)
+        client.set_timeout(30.0)
         client.get_world()
         map_name = client.get_world().get_map().name
         if str(sim.get("map", "Town03")) not in map_name: raise RuntimeError("Connected CARLA map does not match configured map: " + map_name)
