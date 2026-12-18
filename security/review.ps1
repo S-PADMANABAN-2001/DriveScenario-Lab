@@ -1,6 +1,6 @@
 # Local ACC security review (bounded static checks)
 $ErrorActionPreference = 'Stop'
-$repo = 'G:\NightShift_H\ODD-Sentinel'
+$repo = 'G:\NightShift_H\DriveScenario-Lab'
 $git = 'G:\NightShift_H\tools\mingit-2.56.1\cmd\git.exe'
 $report = Join-Path $repo 'security\latest-review.json'
 $issues = @()

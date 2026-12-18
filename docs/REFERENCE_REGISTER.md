@@ -1,8 +1,8 @@
-﻿# Reference register
+# Reference register
 
 These sources justify the problem framing; they do not establish our POC thresholds or prove the exact demo scenario will occur in production. Recheck source version and cite the specific relevant section in the report.
 
-| ID | Source | Use in ODD Sentinel | Boundary |
+| ID | Source | Use in DriveScenario Lab | Boundary |
 |---|---|---|---|
 | REF-LDWS-01 | [NTSB HIR-24-08, Highway Investigation Report](https://www.ntsb.gov/investigations/AccidentReports/Reports/HIR2408.pdf) | Section 2.3.3.2 describes LDW as warning-only and notes that faded markings, poor lighting, glare, fog and obstacles may affect system reliability when lane markings are not consistently detected. | Heavy-vehicle investigation; not a universal quantification for passenger-car LDWS. |
 | REF-LDWS-02 | [Euro NCAP Lateral Support Systems Test Protocol v1.0](https://cdn.euroncap.com/media/20895/euro-ncap-lss-test-protocol-v10.pdf) | Test framing for LDW/LSS and lane marking departure scenarios; supports explicit scenario-based validation context. | Protocol version is 2015; use current applicable rules when making compliance claims. |

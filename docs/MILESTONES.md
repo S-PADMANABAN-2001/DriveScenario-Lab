@@ -1,49 +1,55 @@
-# Milestones and work plan
+# Product and engineering milestones
 
-## M0 Ã¢â‚¬â€ Storage, repository, and runtime: complete
+DriveScenario Lab is the broader product. ACC cut-in is the first completed implementation slice; LDWS, other ADAS functions, and VLA evaluation remain future slices until given concrete scenarios, requirements, and adapters.
 
-- Local Git repository at `G:\NightShift_H\ODD-Sentinel`; no remote configured, per the user's earlier instruction.
-- CARLA 0.9.11 and supplied Python 3.7.9 environment are used as-is. Node 22, Omega, Tirion, and MinGit live on G:.
-- Runs, checkpoints, security logs, reports, and raw sensor evidence are kept on G:.
+## M0 — Local project and runtime setup: complete
 
-## M1 Ã¢â‚¬â€ One client-readable ACC vertical slice: complete
+- GitHub repository: `https://github.com/S-PADMANABAN-2001/DriveScenario-Lab`.
+- Local project: `G:\NightShift_H\DriveScenario-Lab`; CARLA 0.9.11 and its existing Python 3.7.9 environment remain on F:.
+- Node 22, Omega, Tirion, and MinGit are on G:.
 
-- Scenario: slower same-direction vehicle cuts in ahead of the ACC ego car on Town03.
-- Versioned manifest at `data/scenarios/acc_cutin_v1.json` drives map, seed, speeds, cut-in timing, time gaps, and sensor settings.
-- Synchronous fixed 0.1-second simulation; compare 1.2 s baseline against 1.8 s candidate.
-- Front RGB (640Ãƒâ€”360) and roof LiDAR (16 channels) are saved with frame/timestamp manifest. Camera truth boxes are labeled CARLA ground truth, never perception results.
-- Latest verified run: `runs/acc-cutin-20261218T220918Z/`. Baseline first brake request 0.9 s / minimum positive gap 8.242 m; candidate 0.6 s / 10.960 m. 140 samples, 34 RGB frames, 170 LiDAR frames per condition; zero callback errors.
-- Nine of nine observable scenario/pipeline checks passed. The offline report shows the cut-in story, measured metrics, camera evidence, point cloud, data origin, source context, and caveats.
+## M1 — ACC scenario and evidence: complete
 
-## M2 Ã¢â‚¬â€ Repeatability and metrics: complete for the demo slice
+- CARLA Town03 same-direction slower-car cut-in; compare 1.2 s and 1.8 s project-authored time-gap settings.
+- Versioned scenario configuration drives map, seed, speed, cut-in timing, controller gaps, and camera/LiDAR configuration.
+- Save synchronized samples, RGB camera images, LiDAR point returns, timestamps, metadata, events, and derived metrics.
+- Latest complete run `runs/acc-cutin-20261218T220918Z/`: 140 samples, 34 camera frames, 170 LiDAR frames per condition, no sensor callback errors, nine of nine acceptance checks passed.
+- Plain-language offline report shows the cut-in, braking response, baseline/candidate metrics, selected sensor evidence, provenance, and limitations.
 
-- Multiple paired runs completed with the candidate braking earlier and retaining a larger measured minimum gap.
-- Raw traces, events, metrics, CARLA/Python metadata, callback errors, scenario config, and hashes are retained per run.
-- Small metric variation across runs is reported as measured; no bit-exact or safety claim is made.
+## M2 — Repeatability and measurement: complete for the current demo case
 
-## M3 Ã¢â‚¬â€ Requirement traceability and provenance: implemented
+- Multiple paired runs observed earlier braking and a larger measured minimum positive gap for the candidate in the tested scenario.
+- Raw records, configurations, logs, and hashes are retained per run. Small numeric variation is preserved in reports.
+- This is simulator evidence and does not establish road performance or safety.
 
-- `requirements/acc_traceability.json` maps project requirements to scenario inputs and evidence artifacts.
-- `requirements-validation.json` is emitted per Omega run. Acceptance validates observable demo behavior and evidence presence; it does not make a safety or compliance decision.
-- IIHS source is motivation/context only; numeric values and requirements are project-authored POC choices.
+## M3 — Requirements and provenance: implemented
 
-## M4 Ã¢â‚¬â€ Hackathon tools and quality workflow: working local slice
+- Project requirements map to scenario inputs and evidence paths in `requirements/acc_traceability.json`.
+- `scripts/validate_acc_requirements.mjs` checks evidence presence and scenario acceptance.
+- IIHS provides motivation/context; the scenario thresholds and settings are project-authored, not copied from a standard or OEM requirement.
 
-- Omega 1.5.0 successfully orchestrated six deterministic, checkpointed tool roles: scenario/provenance, CARLA execution, evidence analysis, requirement checking, static security review, and artifact hashing.
-- Stage events/checkpoints are stored under `runs/omega-orchestrations/`; each run stores a SHA-256 artifact manifest.
-- Local security review checks for likely embedded credentials and Git whitespace issues. It is intentionally bounded, not a penetration test or dependency audit.
-- Tirion is installed, but its model-backed coding action needs a provider configured locally. It must not be described as an executing LLM agent until that is available.
-- SonarQube Cloud integration is not configured: it requires binding a connected GitHub repository. The repository remains local and has no remote.
+## M4 — Agent and quality workflow: partly integrated
 
-## M5 Ã¢â‚¬â€ Reliability and submission evidence: in progress
+- Omega successfully ran six checkpointed deterministic tool roles and resumed from a saved checkpoint after report generation.
+- A bounded local static credential/whitespace review runs in the pipeline. It is not a penetration test or complete dependency audit.
+- Tirion wrapper/settings and an ACC review prompt are prepared. **Pending:** provider login and one recorded Tirion review/code task.
+- SonarQube Cloud GitHub Actions workflow and source scope are prepared. **Pending:** import the repository into SonarCloud and set the project variables plus `SONAR_TOKEN`; no actual Sonar scan or quality gate has run yet.
 
-- Six-hour unattended runner is implemented as `scripts/run_acc_6h.ps1`. It runs full Omega/CARLA cycles, writes JSONL cycle logs and recovery checkpoint, checks acceptance/evidence and free memory, and stops on failed gates or low memory.
-- **Not yet complete:** the six-hour runner has not been executed; do not claim its soak passed until `result.json` reports `completed`.
-- Next: run the soak in a monitored window, review all cycle results, verify final checksums, and capture a concise demo walkthrough.
+## M5 — Six-hour reliability run: incomplete
 
-## Deferred / external blockers
+- Six-hour runner logs each Omega/CARLA cycle, memory level, and checkpoints; it stops on a failed cycle or low-memory condition.
+- First attempt: four cycles passed, then cycle five hit a CARLA RPC timeout. The runner stopped and preserved logs. **No six-hour pass is claimed.**
+- Next: raise/parameterize CARLA RPC timeout, add a controlled simulator restart/recovery path, then rerun the soak and verify the final result/checksums.
 
-- LDWS, perception models, broad ODD/scenario coverage, high-quality video, and safety certification claims are outside the current ACC slice.
-- Actual model-backed Tirion/Omega specialist judgments require a locally configured provider. No API key should be sent through chat.
-- SonarQube Cloud CI and remote Git pushes require a connected repository and remote URL; none is configured.
-- Public release/license, three-minute demo, hackathon submission forms, and external feedback are still pending.
+## M6 — Expand to additional driving systems: future work
+
+- Define an adapter contract for scenario setup, system/controller invocation, sensor/evidence capture, and result reporting.
+- Add LDWS and other ADAS cases after their requirements and observable acceptance criteria are agreed.
+- Add VLA support through a specific model/runtime adapter, input/output contract, and scenario-based evaluation plan. No VLA implementation or result exists yet.
+- Improve nontechnical visualization and support additional simulators only where a real use case and evidence plan justify them.
+
+## External setup still needed
+
+- Tirion needs a locally authenticated model provider to run its code-review task.
+- SonarQube Cloud needs the repo imported in the account, project organization/key variables, and a GitHub Actions secret.
+- The local repo is connected to the supplied GitHub remote; pushes can begin after the remote starter commit is merged and the integration changes are reviewed.

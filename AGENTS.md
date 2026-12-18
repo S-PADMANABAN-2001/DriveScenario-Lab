@@ -1,23 +1,22 @@
-﻿# Codex instructions — ODD Sentinel
+# DriveScenario Lab — repository guidance
 
-## Goal
-Deliver a visually clear and technically honest hackathon POC for ADAS validation. The active vertical slice is one sourced ACC cut-in case using CARLA 0.9.11. LDWS is deferred until ACC is complete and repeatable.
+## Product
+DriveScenario Lab is a simulation-based validation workspace intended to support multiple driving functions and models. ACC cut-in in CARLA is the only implemented system slice today. LDWS and VLA are future scope until concrete adapters, requirements, and validation plans exist.
 
-## Non-negotiable constraints
-- Repository root is `G:\NightShift_H\ODD-Sentinel`. Put new virtual environments, package caches, generated outputs and run evidence under `G:\NightShift_H`; do not fill the system drive.
-- CARLA is installed at `F:\CARLA_0.9.11`, with its existing Python environment at `F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env`. Do not change or upgrade CARLA, Unreal assets, or that environment. Inspect its Python version and CARLA API compatibility before selecting the app runtime.
-- Work vertically: make a complete, small, verifiable slice before broadening scope. Prefer deterministic, debuggable engineering code and light dependencies. Design for 16 GB RAM / 4 GB GPU; no assumed local LLM or GPU-heavy perception model.
-- Current priority is real ACC simulation data and a plain-language report. Do not spend time expanding synthetic fixtures or polishing LDWS until the CARLA ACC comparison is reproducible.
-- Every claim and parameter has a reference, provenance, or explicit POC label. Never invent a standard limit, OEM threshold, incident, measured performance, or successful execution. Separate published-source statements, CARLA ground truth, derived metrics, and illustrative fixtures in both UI and report.
-- The CARLA lane-invasion sensor uses map/OpenDRIVE geometry; do not describe it as camera perception. Do not imply CARLA outputs validate production vehicle safety.
-- Do not claim ISO 26262/SOTIF compliance or certification. Do not auto-approve an automotive requirement or safety decision.
-- Keep binaries, generated screenshots/video, virtual environments, CARLA data dumps and secrets out of Git. Use `.gitignore` and concise reproducibility metadata.
-- Preserve evidence and output deterministically. Avoid unnecessary retries, broad downloads, telemetry, and model calls.
+## Storage and runtime constraints
+- Repository root: `G:\NightShift_H\DriveScenario-Lab`.
+- Keep project environments, npm caches, workflow state, logs, and generated run data on G:.
+- Use the existing CARLA 0.9.11 and Python 3.7.9 environment under `F:\CARLA_0.9.11`; do not upgrade CARLA or its binding.
+- Design for 16 GB RAM and 4 GB GPU; avoid model downloads and GPU-heavy perception workloads.
+
+## Evidence and claims
+- Work vertically: deliver one runnable, reviewable scenario before adding more systems.
+- Every scenario value is either sourced or labeled project-authored POC. Distinguish simulator ground truth, derived metrics, sensor captures, and model outputs.
+- Never describe CARLA actor truth as camera perception. Never claim production vehicle safety, ISO 26262, or SOTIF validation from this demo.
+- Preserve logs and failure outputs; do not convert failed or incomplete runs into passing results.
+- Keep secrets, CARLA dumps, and full generated run data out of Git. Commit only the small selected report images needed to render the demo report offline.
 
 ## Product quality
-- Visual story must be legible from a hackathon demo screen: clear scenario timeline, metric plots, comparison/baseline, status labels, source citations, and what changed/proposed. Use accessible contrast, plain engineering language, and a compact layout.
-- Provide graceful replay mode if CARLA is unavailable. Clearly label replay data as fixtures. Ensure the full pipeline can be demonstrated without network access.
-- Every visualization must say what data produced it, units, run ID, and reference/caveat as appropriate.
-
-## Workflow
-Inspect before changing. Work one milestone / vertical slice at a time. Validate each changed slice with targeted checks and record actual outcomes in `runs/`; do not fake logs. Before adopting a library, check compatibility with CARLA's Python version and storage/hardware constraints. Summarize modified files, commands actually run, results, limitations, and the next slice.
+- Make the report understandable to nontechnical reviewers: scenario, what changed, what happened, sensor evidence, sources, and caveats.
+- Use lightweight tools and deterministic checks when possible. Model-backed roles require an explicitly configured local provider.
+- Keep Omega checkpoints and project tool state under `G:\NightShift_H`.

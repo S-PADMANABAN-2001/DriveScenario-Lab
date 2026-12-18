@@ -1,24 +1,48 @@
-# Tool setup and current readiness
+# Tool setup and integration status
 
-Tool binaries, package caches, setup logs and tool state are under `G:\NightShift_H`. The wrappers in `scripts/` set the G:-resident state paths before launching Omega or Tirion.
+All project tool state, caches, logs, and outputs stay under `G:\NightShift_H`. The repo is `G:\NightShift_H\DriveScenario-Lab`; the supplied CARLA install and Python 3.7.9 environment remain on F:.
 
-| Tool | Installed/configured | Current use or blocker |
+| Tool | Installed/configured | What remains |
 |---|---|---|
-| CARLA | Existing 0.9.11 installation and Python 3.7.9 environment at the user-supplied F: paths; left unchanged. | ACC cut-in scenario runs with synchronized CARLA actor/map ground truth. |
-| Node.js | v22.23.5 under `G:\NightShift_H\tools\node-v22.23.5-win-x64`; official archive SHA-256 verified during installation. | Runtime required by Omega. |
-| Omega | CLI 1.0.1 under `tools\omega-cli`; `@future-agi/omega-core`, `omega-sdk`, `omega-memory` 1.5.0 in the project; npm cache is on G:. | `scripts\omega.ps1 doctor` runs with `OMEGA_HOME` on G:. No model provider is configured, so no model-backed run has been made. Use the hidden local login prompt when ready; never pass a key as a command-line value or into chat. |
-| Tirion | CLI 0.5.0.983 under `tools\tirion`; `TIRION_HOME` is on G:. Workspace confirmed as `G:\NightShift_H\ODD-Sentinel`. | Git checkpoint prerequisite is met with portable Git 2.56.1. Provider authentication is still required for a code task. |
-| Portable Git | MinGit 2.56.1 under `tools\mingit-2.56.1`; Git for Windows release SHA-256 verified. This is used through `scripts\tirion.ps1` without changing system Git. | Tirion doctor recognizes v2.56.1 and the repo workspace. |
-| SonarQube Cloud | Not connected. | Cloud analysis needs a connected GitHub repository and project token. The repository remains local by user instruction; do not add a remote or publish it without direction. |
+| CARLA | CARLA 0.9.11 with the user-supplied environment | ACC case runs against CARLA ground truth plus RGB/LiDAR capture. Four cycles passed in the first six-hour attempt; the fifth stopped at an RPC timeout. |
+| Omega | Omega 1.5.0 package + CLI, Node 22 on G:, G:-resident state; tool-driven workflow/checkpoints implemented | Deterministic tools run without a model provider. It does not pretend to make LLM judgments. |
+| Tirion | Tirion CLI 0.5.0.983 on G:, wrapper selects the G: workspace, `TIRION_HOME`, `TIRION_SETTINGS_PATH`, and MinGit 2.56.1 | Provider login is not configured; one bounded ACC review task is ready under `prompts/tirion-acc-review.md`. |
+| MinGit | MinGit 2.56.1 on G: | Used by project wrappers and GitHub operations. |
+| GitHub | `origin` points to `https://github.com/S-PADMANABAN-2001/DriveScenario-Lab.git` | The remote has a starter commit with an MIT license; merge it with local work before pushing. |
+| SonarQube Cloud | `.github/workflows/sonarqube-cloud.yml` and `sonar-project.properties` prepared | Import this repository into SonarQube Cloud. Create repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`, then repository secret `SONAR_TOKEN`. No scan or quality gate has run yet. |
 
-Setup logs are in `G:\NightShift_H\logs\setup\`. Exact commands and outcomes are recorded there; secrets are not written into those logs. Generated simulation runs are ignored by Git and remain under `runs/`.
+## Tirion
 
-## Useful local commands
+Check readiness:
 
 ```powershell
-G:\NightShift_H\ODD-Sentinel\scripts\omega.ps1 doctor
-G:\NightShift_H\ODD-Sentinel\scripts\omega.ps1 auth status
-G:\NightShift_H\ODD-Sentinel\scripts\tirion.ps1 doctor
+G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 doctor
+G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth status
 ```
 
-To configure a provider, run its guided local login command and enter the credential in the prompt. A provider login is a prerequisite, not evidence that the tool integration itself is complete; M4 still requires a real Omega workflow, a Tirion code change, and a SonarQube quality gate.
+Tirion reports the provider as unconfigured. If you want to use a Codex subscription, sign in locally with:
+
+```powershell
+G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth login openai-codex
+```
+
+Complete the interactive sign-in on your computer. Do not put a credential in chat, a command argument, or a tracked file. Then run the bounded ACC review:
+
+```powershell
+G:\NightShift_H\DriveScenario-Lab\scripts\run_tirion_acc_review.ps1
+```
+
+The prompt asks Tirion to review a narrow set of ACC files, avoid CARLA/soak runs, and report findings for human review. It does not authorize Tirion to commit or push.
+
+## SonarQube Cloud
+
+1. Sign in to SonarQube Cloud and import `S-PADMANABAN-2001/DriveScenario-Lab` using its GitHub integration.
+2. In GitHub repository settings, add Actions variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` using the exact values shown by SonarQube Cloud.
+3. Add the generated analysis credential as the GitHub Actions repository secret `SONAR_TOKEN`.
+4. Push to `main` or open a pull request. The workflow scans `src` and `scripts` and waits for the quality gate. Until the project variables are configured, the job is skipped. If variables exist but the token is missing/invalid, the workflow fails clearly.
+
+The GitHub Actions workflow uses the official SonarQube scan action and scanner quality-gate wait option. The result appears in the Actions run and SonarQube Cloud project after account setup. No token is stored in this repo.
+
+## Six-hour soak
+
+`runs/acc-soak-20261218T221741Z/soak.jsonl` preserves the first attempt: cycles 1–4 passed and cycle 5 failed when CARLA timed out during `world.tick()`. The runner stopped as designed and retained the cycle logs. Improve CARLA timeout/recovery before trying another six-hour run; do not call the first attempt a six-hour pass.

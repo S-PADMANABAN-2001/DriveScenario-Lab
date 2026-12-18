@@ -17,7 +17,7 @@ from datetime import datetime
 import carla
 
 
-ROOT = r"G:\NightShift_H\ODD-Sentinel"
+ROOT = r"G:\NightShift_H\DriveScenario-Lab"
 DEFAULT_OUT = os.path.join(ROOT, "runs")
 DT = 0.1
 DURATION = 14.0

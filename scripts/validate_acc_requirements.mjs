@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-const ROOT='G:/NightShift_H/ODD-Sentinel';
+const ROOT='G:/NightShift_H/DriveScenario-Lab';
 const runDir=path.resolve(process.argv[2]||'');
 if(!process.argv[2]||!fs.existsSync(path.join(runDir,'acceptance.json')))throw new Error('Usage: node validate_acc_requirements.mjs <run-directory>');
 const readJson=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));

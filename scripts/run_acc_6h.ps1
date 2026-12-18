@@ -1,6 +1,6 @@
 param([ValidateRange(1,6)][int]$DurationHours = 6, [int]$Port = 2000)
 $ErrorActionPreference = 'Stop'
-$repo = 'G:\NightShift_H\ODD-Sentinel'
+$repo = 'G:\NightShift_H\DriveScenario-Lab'
 $node = 'G:\NightShift_H\tools\node-v22.23.5-win-x64\node.exe'
 $carlaExe = 'F:\CARLA_0.9.11\WindowsNoEditor\CarlaUE4.exe'
 $session = 'acc-soak-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')

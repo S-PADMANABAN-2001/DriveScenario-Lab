@@ -1,4 +1,4 @@
-# ODD Sentinel — Replay POC
+# DriveScenario Lab — Replay POC
 
 > Illustrative synthetic fixture only; not CARLA or vehicle evidence.
 
