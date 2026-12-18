@@ -29,4 +29,5 @@ G:\NightShift_H\ODD-Sentinel\.venv\Scripts\python.exe G:\NightShift_H\ODD-Sentin
 Open `G:\NightShift_H\ODD-Sentinel\reports\demo-replay\report.html` in a browser to view the visual report. Outputs remain in the repository under `reports/demo-replay/`.
 
 ## Planned next slices
-See `docs/MILESTONES.md`: first verify the environment and schema, then add real CARLA collection for LDWS and ACC, followed by evidence-backed before/after analysis and demo polish. Do not start a large dashboard framework or download heavyweight packages before the light replay pipeline is stable.
+See `docs/MILESTONES.md`: first add real CARLA collection for LDWS and ACC, then evidence-backed before/after analysis; after the ADAS POC is stable, complete the hackathon-mandated Omega, Tirion and SonarQube integration, reliability evidence and submission. Do not leave those event requirements optional. Avoid heavyweight packages until the pipeline needs them.
+
