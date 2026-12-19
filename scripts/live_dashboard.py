@@ -302,7 +302,7 @@ def main():
     print("Local-only server; press Ctrl+C to stop.")
     try:
         # Loopback only; this viewer has no credentials or remote listener.
-        server.serve_forever(poll_interval=0.5)  #NOSONAR: local HTTP is intentional
+        server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         pass
     finally:
