@@ -42,6 +42,11 @@ function Write-Checkpoint([string]$State, $PendingCycle = $null) {
 }
 function Stop-OwnedCarla {
   if ($script:ownedServer) {
+    if ($script:ownedServer.HasExited) {
+      Write-Record @{event='carla_exited';utc=[DateTime]::UtcNow.ToString('o');pid=$script:ownedServer.Id}
+      $script:ownedServer = $null
+      return
+    }
     $pidToStop = $script:ownedServer.Id
     & "$env:SystemRoot\System32\taskkill.exe" /PID $pidToStop /T /F 2>&1 | Out-Null
     Start-Sleep -Seconds 4
@@ -139,7 +144,7 @@ if ($ResumeSession) {
   $startedUtc = $startEvent.utc
   $checkpointState = if (Test-Path $checkpoint) { Get-Content -LiteralPath $checkpoint -Raw | ConvertFrom-Json } else { $null }
   $cycles = @($records | Where-Object { $_.event -eq 'cycle' })
-  foreach ($entry in $cycles) { if ($entry.status -eq 'passed' -and $entry.started_utc -and $entry.ended_utc) { $activeWorkSeconds += ([DateTime]::Parse($entry.ended_utc).ToUniversalTime() - [DateTime]::Parse($entry.started_utc).ToUniversalTime()).TotalSeconds } }
+  foreach ($entry in $cycles) { if ($entry.status -eq 'passed' -and $entry.started_utc -and $entry.ended_utc) { $activeWorkSeconds += (([datetime]$entry.ended_utc).ToUniversalTime() - ([datetime]$entry.started_utc).ToUniversalTime()).TotalSeconds } }
   $cycle = 0; if ($cycles.Count) { $cycle = [int](($cycles | Measure-Object -Property index -Maximum).Maximum) }
   $lastRunDir = $null; if ($checkpointState -and $checkpointState.run_dir) { $lastRunDir = $checkpointState.run_dir }
   $pendingStarts = @($records | Where-Object { $_.event -eq 'cycle_start' } | Sort-Object index -Descending)
@@ -240,6 +245,13 @@ try {
         $null = $proc.WaitForExit(20000)
         $proc.Refresh()
         if ($proc.HasExited) { break }
+        if ($ownedServer.HasExited -or (!(Test-RpcPort $Port) -and !(Test-RpcPort $Port))) {
+          Write-Record @{event='cycle_interrupted';reason='CARLA process or RPC lost';utc=[DateTime]::UtcNow.ToString('o');index=$index;attempt=$attempt}
+          if (!$proc.HasExited) {
+            Start-Process -FilePath "$env:SystemRoot\System32\taskkill.exe" -ArgumentList @('/PID',$proc.Id,'/T','/F') -Wait -WindowStyle Hidden
+          }
+          throw 'CARLA became unavailable. Check the driver and resume this session.'
+        }
         $duringMB = Get-FreeMemoryMB
         Write-Record @{event='heartbeat';index=$index;attempt=$attempt;stage='running';utc=[DateTime]::UtcNow.ToString('o');free_memory_mb=$duringMB;active_work_seconds=[math]::Round($activeWorkSeconds,1)}
         if ($InterruptAtCycle -eq $index -and ([DateTime]::UtcNow - $cycleStarted).TotalSeconds -ge $InterruptAfterSeconds) {
@@ -310,7 +322,9 @@ try {
   Write-Record @{event='exception';utc=[DateTime]::UtcNow.ToString('o');message=$_.Exception.Message;pending_cycle=$pendingIndex;last_completed_cycle=$cycle}
   Write-Checkpoint 'interrupted' $pendingIndex
 } finally {
-  Stop-OwnedCarla
+  try { Stop-OwnedCarla } catch {
+    Write-Record @{event='cleanup_error';message=$_.Exception.Message;utc=[DateTime]::UtcNow.ToString('o')}
+  }
   Write-Checkpoint $overall $pendingIndex
   $endUtc = [DateTime]::UtcNow.ToString('o')
   $result = @{session=$session;status=$overall;cycles=$cycle;started_utc=$startedUtc;ended_utc=$endUtc;duration_hours=$DurationHours;active_work_seconds=[math]::Round($activeWorkSeconds,1);active_work_hours=[math]::Round($activeWorkSeconds/3600,3);cooldown_minutes=$CooldownMinutes;min_free_memory_mb=$MinFreeMemoryMB;six_hour_work_requirement_met=($overall -eq 'completed' -and $activeWorkSeconds -ge 21600);resume_session=$root}
