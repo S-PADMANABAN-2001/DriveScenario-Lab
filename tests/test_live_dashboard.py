@@ -14,6 +14,7 @@ from http.server import HTTPServer
 
 from scripts import build_morning_report
 from scripts import live_dashboard
+from scripts import evidence_paths
 
 
 class LiveDashboardTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class LiveDashboardTests(unittest.TestCase):
             with open(os.path.join(baseline, "samples.csv"), "w") as f:
                 f.write("sim_time_s,gap_m,desired_gap_m,event\n0.1,20,18,\n0.2,15,17,ACC_BRAKE_REQUEST\n")
             with open(os.path.join(baseline, "sensors", "camera_front", "frame_000001.png"), "wb") as f:
-                f.write(b"png-bytes")
+                f.write(b"\x89PNG\r\n\x1a\npng-bytes")
             with open(os.path.join(baseline, "sensors", "lidar_roof", "frame_000001.bin"), "wb") as f:
                 f.write(struct.pack("<ffff", 10.0, 1.0, 0.0, 0.8))
             os.makedirs(session)
@@ -75,10 +76,12 @@ class LiveDashboardTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(session, "morning-report.html")))
 
     def test_morning_report_marks_six_hours_only_from_recorded_work(self):
-        with tempfile.TemporaryDirectory() as session:
+        with tempfile.TemporaryDirectory() as root:
+            session = os.path.join(root, "acc-soak-test")
+            os.makedirs(session)
             now = datetime.datetime.now(datetime.timezone.utc)
             events = [{"event": "start", "utc": now.isoformat(), "duration_hours": 6}]
-            run = os.path.join(session, "acc-cutin-evidence")
+            run = os.path.join(os.path.dirname(session), "acc-cutin-evidence")
             os.makedirs(run)
             metrics = {"first_brake_event_s": 2.0, "min_positive_gap_m": 8.0, "camera_frames": 12, "lidar_frames": 13}
             with open(os.path.join(run, "acceptance.json"), "w") as f:
@@ -105,7 +108,7 @@ class LiveDashboardTests(unittest.TestCase):
             os.makedirs(os.path.join(baseline, "sensors", "camera_front"))
             os.makedirs(os.path.join(baseline, "sensors", "lidar_roof"))
             with open(os.path.join(baseline, "sensors", "camera_front", "frame.png"), "wb") as f:
-                f.write(b"png-bytes")
+                f.write(b"\x89PNG\r\n\x1a\npng-bytes")
             with open(os.path.join(baseline, "sensors", "lidar_roof", "frame.bin"), "wb") as f:
                 f.write(struct.pack("<ffff", 10.0, 1.0, 0.0, 0.8))
             os.makedirs(session)
@@ -130,7 +133,7 @@ class LiveDashboardTests(unittest.TestCase):
                     client.request("GET", "/frame/camera?condition=baseline")
                     camera = client.getresponse()
                     self.assertEqual(camera.status, 200)
-                    self.assertEqual(camera.read(), b"png-bytes")
+                    self.assertEqual(camera.read(), b"\x89PNG\r\n\x1a\npng-bytes")
                     client.request("GET", "/frame/lidar?condition=baseline")
                     lidar = client.getresponse()
                     self.assertEqual(lidar.status, 200)

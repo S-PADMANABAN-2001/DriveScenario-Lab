@@ -11,7 +11,7 @@ import os
 import random
 import time
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 
 import carla
 from sensor_lifecycle import SensorCapture, cleanup_sensor_capture, save_sensor_data
@@ -290,7 +290,7 @@ def main():
     CUT_IN_DURATION = float(case["cut_in_duration_s"])
     BASELINE_GAP = float(case["baseline_time_gap_s"]); CANDIDATE_GAP = float(case["candidate_time_gap_s"])
     a.seed = int(sim["seed"] if a.seed is None else a.seed)
-    run_id = datetime.utcnow().strftime("acc-cutin-%Y%m%dT%H%M%SZ")
+    run_id = datetime.now(timezone.utc).strftime("acc-cutin-%Y%m%dT%H%M%SZ")
     root = os.path.join(a.out, run_id)
     os.makedirs(root, exist_ok=True)
     log = open(os.path.join(root, "run.log"), "w", buffering=1)

@@ -5,7 +5,16 @@ import datetime
 import html
 import json
 import os
-import re
+import ntpath
+if __package__:
+    from .evidence_paths import child_directory, parse_time
+else:
+    from evidence_paths import child_directory, parse_time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PARENT = os.path.dirname(ROOT)
+PROJECT_ROOT = os.path.dirname(PARENT) if os.path.basename(PARENT).lower() == 'worktrees' else ROOT
+RUNS = os.environ.get('DRIVE_SCENARIO_RUNS_ROOT', os.path.join(PROJECT_ROOT, 'runs'))
 
 
 def read_json(path):
@@ -39,14 +48,6 @@ def duration(start, end):
         return 0.0
 
 
-def parse_time(value):
-    value = value.replace("Z", "+00:00")
-    match = re.match(r"^(.*T\d\d:\d\d:\d\d)\.(\d+)(.*)$", value)
-    if match:
-        value = match.group(1) + "." + match.group(2)[:6].ljust(6, "0") + match.group(3)
-    return datetime.datetime.fromisoformat(value)
-
-
 def build(session_dir):
     session_dir = os.path.abspath(session_dir)
     events = read_log(os.path.join(session_dir, "soak.jsonl"))
@@ -63,7 +64,13 @@ def build(session_dir):
     active_seconds = sum(duration(x.get("started_utc"), x.get("ended_utc")) for x in passed)
     wall_seconds = duration(start_utc, end_utc)
     last_good = next((x for x in reversed(passed) if x.get("run_dir")), None)
-    latest_run = last_good.get("run_dir") if last_good else checkpoint.get("run_dir")
+    recorded_run = last_good.get("run_dir") if last_good else checkpoint.get("run_dir")
+    latest_run = None
+    if recorded_run:
+        try:
+            latest_run = child_directory(os.path.dirname(session_dir), ntpath.basename(recorded_run), 'acc-cutin-')
+        except ValueError:
+            pass
     acceptance = {}
     metrics = {}
     if latest_run:
@@ -129,7 +136,10 @@ def main():
     p = argparse.ArgumentParser(description="Generate a plain-language ACC soak report")
     p.add_argument("--session-dir", required=True)
     args = p.parse_args()
-    print(json.dumps(build(args.session_dir), indent=2))
+    session = child_directory(RUNS, ntpath.basename(os.path.normpath(args.session_dir)), 'acc-soak-')
+    if not os.path.isdir(session):
+        p.error('Session folder was not found in the project runs directory')
+    print(json.dumps(build(session), indent=2))
 
 
 if __name__ == "__main__":

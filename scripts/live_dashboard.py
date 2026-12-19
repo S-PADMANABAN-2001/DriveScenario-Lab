@@ -5,12 +5,14 @@ import csv
 import datetime
 import glob
 import json
-import mimetypes
 import os
-import re
 import struct
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
+if __package__:
+    from .evidence_paths import parse_time
+else:
+    from evidence_paths import parse_time
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,14 +49,6 @@ def read_json(path):
             return json.load(f)
     except (IOError, ValueError):
         return {}
-
-
-def parse_time(value):
-    value = value.replace("Z", "+00:00")
-    match = re.match(r"^(.*T\d\d:\d\d:\d\d)\.(\d+)(.*)$", value)
-    if match:
-        value = match.group(1) + "." + match.group(2)[:6].ljust(6, "0") + match.group(3)
-    return datetime.datetime.fromisoformat(value)
 
 
 def read_events(path):
@@ -95,9 +89,7 @@ def status_data():
     start = next((e for e in events if e.get("event") == "start"), {})
     latest_cycle = next((e for e in reversed(all_cycles) if e.get("run_dir")), {})
     # The current CARLA run exists before its cycle is committed to the log.
-    run_dir = latest_dir("acc-cutin-*") or latest_cycle.get("run_dir")
-    if not run_dir or not os.path.isdir(run_dir):
-        run_dir = latest_dir("acc-cutin-*")
+    run_dir = latest_dir("acc-cutin-*")
     run_name = os.path.basename(run_dir) if run_dir else None
     conditions = {}
     traces = {}
@@ -205,7 +197,10 @@ def image_response(path):
         return 404, "text/plain; charset=utf-8", b"No sensor frame saved yet."
     try:
         with open(path, "rb") as f:
-            return 200, mimetypes.guess_type(path)[0] or "application/octet-stream", f.read()
+            data = f.read()
+            if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+                return 404, "text/plain; charset=utf-8", b"Invalid PNG frame."
+            return 200, "image/png", data
     except IOError:
         return 404, "text/plain; charset=utf-8", b"Sensor frame is not ready."
 
@@ -232,12 +227,27 @@ def lidar_response(path):
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
+    def send_headers(self, code, content_type, length):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; frame-ancestors 'none'")
+        self.end_headers()
+
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/":
-            body, content_type = PAGE.encode("utf-8"), "text/html; charset=utf-8"
+            page = PAGE.encode("utf-8")
+            self.send_headers(200, "text/html; charset=utf-8", len(page))
+            self.wfile.write(page)
+            return
         elif parsed.path == "/api/status":
-            body, content_type = json.dumps(status_data()).encode("utf-8"), "application/json; charset=utf-8"
+            payload = json.dumps(status_data()).encode("utf-8")
+            self.send_headers(200, "application/json; charset=utf-8", len(payload))
+            self.wfile.write(payload)
+            return
         elif parsed.path in ("/frame/camera", "/frame/lidar"):
             condition = parse_qs(parsed.query).get("condition", ["baseline"])[0]
             if condition not in ("baseline", "candidate"):
@@ -246,22 +256,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             data = status_data()["conditions"].get(condition, {})
             response = image_response(data.get("camera_latest")) if parsed.path.endswith("camera") else lidar_response(data.get("lidar_latest"))
             code, content_type, body = response
-            self.send_response(code)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
+            self.send_headers(code, content_type, len(body))
             self.wfile.write(body)
             return
         else:
             self.send_error(404)
             return
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
 
     def log_message(self, _format, *_args):
         return
@@ -272,7 +272,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     server = HTTPServer(("127.0.0.1", args.port), DashboardHandler)
-    print("ACC live dashboard: http://127.0.0.1:%d" % args.port)
+    print("ACC live dashboard on 127.0.0.1, port %d" % args.port)
     print("Local-only server; press Ctrl+C to stop.")
     try:
         server.serve_forever(poll_interval=0.5)
