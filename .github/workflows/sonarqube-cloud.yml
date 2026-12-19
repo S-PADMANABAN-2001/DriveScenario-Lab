@@ -24,6 +24,11 @@ jobs:
             echo "Repository secret SONAR_TOKEN is required after SonarCloud project setup."
             exit 1
           fi
+      - name: Measure sensor lifecycle coverage
+        run: |
+          python -m pip install --disable-pip-version-check coverage
+          python -m coverage run --source=src.sensor_lifecycle -m unittest discover -s tests
+          python -m coverage xml -o coverage.xml
       - name: Scan and wait for quality gate
         uses: SonarSource/sonarqube-scan-action@v7
         env:
