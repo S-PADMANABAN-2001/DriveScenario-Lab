@@ -6,10 +6,10 @@ All project tool state, caches, logs, and outputs stay under `G:\NightShift_H`. 
 |---|---|---|
 | CARLA | CARLA 0.9.11 with the user-supplied environment | ACC case runs against CARLA ground truth plus RGB/LiDAR capture. Four cycles passed in the first six-hour attempt; the fifth stopped at an RPC timeout. |
 | Omega | Omega 1.5.0 package + CLI, Node 22 on G:, G:-resident state; tool-driven workflow/checkpoints implemented | Deterministic tools run without a model provider. It does not pretend to make LLM judgments. |
-| Tirion | Tirion CLI 0.5.0.983 on G:, wrapper selects the G: workspace, `TIRION_HOME`, `TIRION_SETTINGS_PATH`, and MinGit 2.56.1 | Provider login is not configured; one bounded ACC review task is ready under `prompts/tirion-acc-review.md`. |
+| Tirion | Tirion CLI 0.5.0.983 on G:, wrapper selects the G: workspace, `TIRION_HOME`, `TIRION_SETTINGS_PATH`, and MinGit 2.56.1; ChatGPT sign-in complete | One bounded ACC review task is ready under `prompts/tirion-acc-review.md`; a recorded Tirion-assisted code task and Omega handoff remain. |
 | MinGit | MinGit 2.56.1 on G: | Used by project wrappers and GitHub operations. |
 | GitHub | `origin` points to `https://github.com/S-PADMANABAN-2001/DriveScenario-Lab.git` | The remote starter commit and MIT license have been merged; main is tracking the GitHub origin. |
-| SonarQube Cloud | `.github/workflows/sonarqube-cloud.yml` and `sonar-project.properties` prepared | Import this repository into SonarQube Cloud. Create repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`, then repository secret `SONAR_TOKEN`. No scan or quality gate has run yet. |
+| SonarQube Cloud | Public repo imported on the Free plan; GitHub variables and `SONAR_TOKEN` secret configured; workflow run succeeded with quality-gate wait enabled | Review/fix findings through the planned Omega/Tirion loop and preserve the passing main-branch gate. |
 
 ## Tirion
 
@@ -20,13 +20,13 @@ G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 doctor
 G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth status
 ```
 
-Tirion reports the provider as unconfigured. If you want to use a Codex subscription, sign in locally with:
+To choose and sign in to your ChatGPT account, run the interactive setup:
 
 ```powershell
-G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth login openai-codex
+G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth login --setup
 ```
 
-Complete the interactive sign-in on your computer. Do not put a credential in chat, a command argument, or a tracked file. Then run the bounded ACC review:
+Choose OpenAI ChatGPT sign-in and complete it in the browser. Check with `G:\NightShift_H\DriveScenario-Lab\scripts\tirion.ps1 auth status`. Do not put a credential in chat, a command argument, or a tracked file. Then run the bounded ACC review:
 
 ```powershell
 G:\NightShift_H\DriveScenario-Lab\scripts\run_tirion_acc_review.ps1
@@ -36,10 +36,9 @@ The prompt asks Tirion to review a narrow set of ACC files, avoid CARLA/soak run
 
 ## SonarQube Cloud
 
-1. Sign in to SonarQube Cloud and import `S-PADMANABAN-2001/DriveScenario-Lab` using its GitHub integration.
-2. In GitHub repository settings, add Actions variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` using the exact values shown by SonarQube Cloud.
-3. Add the generated analysis credential as the GitHub Actions repository secret `SONAR_TOKEN`.
-4. Push to `main` or open a pull request. The workflow scans `src` and `scripts` and waits for the quality gate. Until the project variables are configured, the job is skipped. If variables exist but the token is missing/invalid, the workflow fails clearly.
+1. The repository is imported into the public SonarQube Cloud project on the Free plan.
+2. GitHub repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` and secret `SONAR_TOKEN` are configured.
+3. The GitHub Actions workflow scans `src` and `scripts` and waits for the quality gate. The first run succeeded. Future failed runs must be triaged; a successful run is evidence for the gate status.
 
 The GitHub Actions workflow uses the official SonarQube scan action and scanner quality-gate wait option. The result appears in the Actions run and SonarQube Cloud project after account setup. No token is stored in this repo.
 

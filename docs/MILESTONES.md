@@ -32,14 +32,16 @@ DriveScenario Lab is the broader product. ACC cut-in is the first completed impl
 
 - Omega successfully ran six checkpointed deterministic tool roles and resumed from a saved checkpoint after report generation.
 - A bounded local static credential/whitespace review runs in the pipeline. It is not a penetration test or complete dependency audit.
-- Tirion wrapper/settings and an ACC review prompt are prepared. **Pending:** provider login and one recorded Tirion review/code task.
-- SonarQube Cloud GitHub Actions workflow and source scope are prepared. **Pending:** import the repository into SonarCloud and set the project variables plus `SONAR_TOKEN`; no actual Sonar scan or quality gate has run yet.
+- Tirion wrapper/settings and an ACC review prompt are prepared; ChatGPT sign-in is complete. **Pending:** a recorded Tirion-assisted code task and an Omega-to-Tirion handoff.
+- SonarQube Cloud public project is connected on the Free plan; GitHub variables and `SONAR_TOKEN` are configured. A GitHub Actions scan completed successfully with quality-gate waiting enabled. Next: preserve that gate while triaging and fixing findings.
+- Omega currently runs a checkpointed deterministic pipeline. Real issue-driven autonomous handoffs remain to be implemented; the existing role labels do not by themselves constitute LLM agents.
 
 ## M5 â€” Six-hour reliability run: incomplete
 
 - Six-hour runner logs each Omega/CARLA cycle, memory level, and checkpoints; it stops on a failed cycle or low-memory condition.
-- First attempt: four cycles passed, then cycle five hit a CARLA RPC timeout. The runner stopped and preserved logs. **No six-hour pass is claimed.**
-- CARLA client timeout is now 30 seconds, and the runner restarts its own server every three passing cycles. Next: rerun the soak under this recovery schedule and verify the final result/checksums.
+- First attempt: four cycles passed, then cycle five hit a CARLA RPC timeout. The runner stopped and preserved logs.
+- Recovery attempt `runs/acc-soak-20261218T230148Z/` is active; 24 cycles had passed by 2026-12-19 00:09 UTC. **No six-hour pass is claimed until its final result says `completed`.**
+- CARLA client timeout is 30 seconds, and the runner restarts its own server every three passing cycles.
 
 ## M6 â€” Expand to additional driving systems: future work
 
@@ -50,6 +52,6 @@ DriveScenario Lab is the broader product. ACC cut-in is the first completed impl
 
 ## External setup still needed
 
-- Tirion needs a locally authenticated model provider to run its code-review task.
-- SonarQube Cloud needs the repo imported in the account, project organization/key variables, and a GitHub Actions secret.
+- Tirion is authenticated locally. Running its model-backed task and wiring it into Omega remain.
+- SonarQube Cloud project and GitHub settings are configured; a successful quality-gate workflow run is recorded in GitHub Actions.
 - The local repo is connected to the supplied GitHub remote; the remote starter commit is merged and the current integration changes have been pushed.

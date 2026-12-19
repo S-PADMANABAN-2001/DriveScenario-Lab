@@ -28,13 +28,13 @@ To run the six-hour soak after a short run:
 powershell -ExecutionPolicy Bypass -File G:\NightShift_H\DriveScenario-Lab\scripts\run_acc_6h.ps1 -DurationHours 6
 ```
 
-The first soak attempt recorded four passing cycles; cycle five ended with a CARLA RPC timeout. The soak is not complete and must not be reported as a six-hour pass. Its logs are preserved under `runs/acc-soak-20261218T221741Z/`.
+The first soak attempt recorded four passing cycles; cycle five ended with a CARLA RPC timeout. A recovery run is active under `runs/acc-soak-20261218T230148Z/`; its log and final result determine whether the six-hour requirement passes. Do not claim a six-hour pass until `result.json` says `completed`.
 
 ## Tirion and SonarQube Cloud
 
-Tirion is installed, and `scripts/tirion.ps1` keeps its home/settings and Git tooling on G:. A local provider login is still needed before it can perform a model-backed code task. The workspace includes a bounded ACC review prompt under `prompts/`.
+Tirion is installed and signed in locally; `scripts/tirion.ps1` keeps its home/settings and Git tooling on G:. The workspace includes a bounded ACC review prompt under `prompts/`. A recorded Tirion-assisted code task and Omega-to-Tirion handoff are still pending.
 
-A SonarQube Cloud GitHub Actions workflow is prepared in `.github/workflows/sonarqube-cloud.yml`. First import this GitHub repository into your SonarQube Cloud account. Then configure repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`, and add the repository secret `SONAR_TOKEN`. The workflow runs a scan and waits for the quality gate; it skips cleanly while the Sonar project variables are not set. Do not send the token in chat.
+A SonarQube Cloud GitHub Actions workflow is connected to the public project. The first scan completed successfully and the workflow waits for the quality gate. Sonar findings still need to be triaged and addressed through the planned agent handoff. The token is stored as a GitHub Actions secret, not in this repo.
 
 ## Hardware and storage
 
