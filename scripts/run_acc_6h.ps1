@@ -4,6 +4,7 @@ param(
   [ValidateRange(1,24)][int]$DurationHours = 6,
   [int]$Port = 2000,
   [ValidateRange(1,12)][int]$PauseEveryCycles = 3,
+  [ValidateRange(0,120)][int]$WorkWindowMinutes = 0,
   [ValidateRange(1,60)][int]$CooldownMinutes = 3,
   [ValidateRange(1024,8192)][int]$MinFreeMemoryMB = 2400,
   [string]$ResumeSession = '',
@@ -26,6 +27,7 @@ $overall = 'interrupted'
 $pendingIndex = $null
 $resumeAttempt = 1
 $windowCount = 0
+$windowSeconds = 0.0
 
 function Test-RpcPort([int]$PortNumber) {
   $client = New-Object System.Net.Sockets.TcpClient
@@ -49,8 +51,13 @@ function Stop-OwnedCarla {
     }
     $pidToStop = $script:ownedServer.Id
     & "$env:SystemRoot\System32\taskkill.exe" /PID $pidToStop /T /F 2>&1 | Out-Null
+    $killExit = $LASTEXITCODE
     Start-Sleep -Seconds 4
-    Write-Record @{event='carla_stopped';pid=$pidToStop;utc=[DateTime]::UtcNow.ToString('o')}
+    if (!$script:ownedServer.HasExited -or (Test-RpcPort $Port)) {
+      Write-Record @{event='carla_shutdown_failed';pid=$pidToStop;exit_code=$killExit;utc=[DateTime]::UtcNow.ToString('o')}
+      throw 'CARLA shutdown could not be verified; operator review required.'
+    }
+    Write-Record @{event='carla_stopped';pid=$pidToStop;rpc_closed=$true;utc=[DateTime]::UtcNow.ToString('o')}
     $script:ownedServer = $null
     Write-Checkpoint 'cooldown'
   }
@@ -187,7 +194,7 @@ if ($ResumeSession) {
   New-Item -ItemType Directory -Force -Path $root | Out-Null
   $log = Join-Path $root 'soak.jsonl'; $checkpoint = Join-Path $root 'checkpoint.json'
   $startedUtc = [DateTime]::UtcNow.ToString('o')
-  Write-Record @{event='start';utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);port=$Port;repo=$repo;cooldown_minutes=$CooldownMinutes;pause_every_cycles=$PauseEveryCycles;min_free_memory_mb=$MinFreeMemoryMB}
+  Write-Record @{event='start';utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);port=$Port;repo=$repo;cooldown_minutes=$CooldownMinutes;work_window_minutes=$WorkWindowMinutes;pause_every_cycles=$PauseEveryCycles;min_free_memory_mb=$MinFreeMemoryMB}
   Write-Checkpoint 'starting'
 }
 
@@ -299,6 +306,7 @@ try {
       $status = if ($memoryInterrupted -or $drillInterrupted) { 'interrupted' } elseif ($proc.ExitCode -eq 0 -and $accept -eq 'passed' -and $complete) { 'passed' } else { 'failed' }
       $record = @{event='cycle';index=$index;attempt=$attempt;started_utc=$cycleStarted.ToString('o');ended_utc=$ended.ToString('o');duration_seconds=[math]::Round($duration,1);exit_code=$proc.ExitCode;status=$status;acceptance=$accept;complete_evidence=$complete;free_memory_mb=$freeMB;run_dir=$runDir}
       Write-Record $record
+      if ($status -eq 'passed') { $windowSeconds += $duration }
       $cycle = $index; $pendingIndex = $null; $resumeAttempt = 1; $lastRunDir = $runDir; $windowCount++
       Write-Checkpoint 'running'
       if ($status -eq 'interrupted') {
@@ -317,10 +325,12 @@ try {
       }
       if ($activeWorkSeconds -ge ($DurationHours*3600)) { $overall='completed'; break }
       $memoryReason = $freeMB -lt $MinFreeMemoryMB
-      if ($windowCount -ge $PauseEveryCycles -or $memoryReason) {
+      $windowDue = if ($WorkWindowMinutes -gt 0) { $windowSeconds -ge ($WorkWindowMinutes * 60) } else { $windowCount -ge $PauseEveryCycles }
+      if ($windowDue -or $memoryReason) {
         Stop-OwnedCarla
         $reason = if ($memoryReason) { 'memory_floor_reached' } else { 'scheduled_cooldown' }
         $windowCount = 0
+        $windowSeconds = 0.0
         if (-not (Wait-ForCooldown $reason)) { $overall='paused_low_memory'; $exitCode=2; break }
         Invoke-NightAgents
         Start-OwnedCarla
