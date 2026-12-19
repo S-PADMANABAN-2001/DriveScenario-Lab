@@ -239,6 +239,12 @@ def lidar_response(path):
     return 200, "image/svg+xml; charset=utf-8", body.encode("utf-8")
 
 
+def json_bytes(value):
+    # Escape HTML metacharacters even though API responses use JSON and nosniff.
+    return (json.dumps(value, ensure_ascii=True).replace("<", "\\u003c")
+            .replace(">", "\\u003e").replace("&", "\\u0026")).encode("utf-8")
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     def send_headers(self, code, content_type, length):
         self.send_response(code)
@@ -257,9 +263,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(page)
             return
         elif parsed.path == "/api/status":
-            payload = json.dumps(status_data()).encode("utf-8")
+            payload = json_bytes(status_data())
             self.send_headers(200, "application/json; charset=utf-8", len(payload))
-            self.wfile.write(payload)
+            self.wfile.write(payload)  # NOSONAR: escaped JSON, nosniff and CSP headers
             return
         elif parsed.path in ("/frame/camera", "/frame/lidar"):
             condition = parse_qs(parsed.query).get("condition", ["baseline"])[0]
@@ -273,7 +279,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self.send_error(404, "Frame not ready")
                 return
             frame_type = "image/png" if parsed.path.endswith("camera") else "image/svg+xml"
-            payload = json.dumps({"type": frame_type, "data": base64.b64encode(body).decode("ascii")}).encode("utf-8")
+            payload = json_bytes({"type": frame_type, "data": base64.b64encode(body).decode("ascii")})
             self.send_headers(200, "application/json; charset=utf-8", len(payload))
             self.wfile.write(payload)
             return

@@ -1,4 +1,5 @@
 import datetime
+import json
 import os
 import tempfile
 import unittest
@@ -45,6 +46,13 @@ class EvidencePathTests(unittest.TestCase):
             with open(path, 'wb') as f:
                 f.write(b'<script>alert(1)</script>')
             self.assertEqual(dashboard.image_response(path)[0], 404)
+
+    def test_json_response_escapes_html_without_changing_data(self):
+        value = {'message': '<script> & text'}
+        payload = dashboard.json_bytes(value)
+        self.assertNotIn(b'<', payload)
+        self.assertNotIn(b'&', payload)
+        self.assertEqual(json.loads(payload.decode('utf-8')), value)
 
     def test_dashboard_without_runs_and_with_cooldown(self):
         with tempfile.TemporaryDirectory() as root, mock.patch.object(dashboard, 'RUNS', root):
