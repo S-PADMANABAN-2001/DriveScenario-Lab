@@ -12,8 +12,7 @@ const env = {SystemRoot:'C:/Windows', USERPROFILE:process.env.USERPROFILE,
 const requireState = (ok, reason) => { if (!ok) throw Error(reason); };
 
 export function repairJob({root,out,save,sonar}) {
-  const git = (...args) => execFileSync(gitExe,args,{cwd:root,env,encoding:'utf8',windowsHide:true}).trim();
-  let token, patch, base, file, issue;
+  let token, patch, base, file, issue, source;
   async function github(route,method='GET',body) {
     if (!token) {
       token=process.env.GH_TOKEN;
@@ -35,7 +34,8 @@ export function repairJob({root,out,save,sonar}) {
     if(!issue) return {status:'no eligible timestamp issue'};
     file='src/build_replay_report.py';
     base=(await github('/commits/main')).sha;
-    const original=git('show',base+':'+file);
+    source=await github('/contents/'+file+'?ref='+base);
+    const original=Buffer.from(source.content,'base64').toString().trim();
     const old='datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"';
     requireState(original.includes(old),'Unexpected source revision');
     const dir=path.join(out,'proposal');
@@ -56,8 +56,6 @@ export function repairJob({root,out,save,sonar}) {
   async function publish(){
     if(!patch) return {status:'held',merge_allowed:false};
     const branch='codex/utc-'+base.slice(0,12);
-    const source=await github('/contents/'+file+'?ref='+base);
-    requireState(Buffer.from(source.content,'base64').toString().trim()===git('show',base+':'+file),'Source mismatch');
     await github('/git/refs','POST',{ref:'refs/heads/'+branch,sha:base});
     const change=await github('/contents/'+file,'PUT',{message:'Use timezone-aware UTC in replay report ('+issue.id+')',branch,sha:source.sha,content:Buffer.from(patch).toString('base64')});
     const sha=change.commit.sha;
