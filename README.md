@@ -17,10 +17,11 @@ The longer interval requested braking **0.30 seconds earlier** and increased the
 
 ## Run and review
 
-1. Follow the [Windows setup and run instructions](docs/LIVE_RUN_GUIDE.md). Start the viewer and open [the local dashboard](http://127.0.0.1:8765).
-2. Launch the supervisor in a second terminal. It manages CARLA, schedules cooling breaks and checkpoints Omega steps.
-3. Read the morning report and inspect the raw evidence for failed attempts.
-4. Use the [quality workflow](docs/TOOL_SETUP.md) to triage Sonar findings. [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a real automatic repair.
+~~~powershell
+powershell.exe -NoProfile -File G:\NightShift_H\DriveScenario-Lab\scripts\start_nightshift.ps1
+~~~
+
+The launcher opens the [dashboard](http://127.0.0.1:8766), schedules model decisions and Sonar checks between driving blocks, and saves a session report. See [operations](docs/LIVE_RUN_GUIDE.md) for cooling, recovery and verification. [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a gated UTC repair.
 
 [Scenario settings](data/scenarios/acc_cutin_v1.json) · [Requirements](requirements/acc_traceability.json) · [Research](docs/REFERENCE_REGISTER.md) · [Source](src/) · [Operations](scripts/)
 
