@@ -1,4 +1,6 @@
 param(
+  [switch]$Agents,
+  [switch]$VerifyOnly,
   [ValidateRange(1,24)][int]$DurationHours = 6,
   [int]$Port = 2000,
   [ValidateRange(1,12)][int]$PauseEveryCycles = 3,
@@ -84,6 +86,43 @@ function Wait-ForCooldown([string]$Reason) {
   return $true
 }
 
+function Invoke-NightAgents {
+  if (!$Agents) { return }
+  if ($pendingIndex) {
+    $previous = Get-ChildItem $root -Directory -Filter 'agents-*' | Sort-Object Name -Descending | Select-Object -First 1
+    if ($previous -and (Test-Path (Join-Path $previous.FullName 'complete.json'))) {
+      $env:ACC_SCENARIO = Join-Path $previous.FullName 'scenario.json'
+      return
+    }
+  }
+  $block = Join-Path $root ("agents-{0:D4}" -f $cycle)
+  New-Item -ItemType Directory -Force -Path $block | Out-Null
+  $env:NIGHT_AGENT_DIR = $block
+  $env:ACC_SCENARIO = Join-Path $block 'scenario.json'
+  $history = @()
+  $prior = Get-Content -LiteralPath $log | ForEach-Object { try { $_ | ConvertFrom-Json } catch {} } | Where-Object { $_.event -eq 'cycle' -and $_.status -eq 'passed' } | Select-Object -Last 3
+  foreach ($item in $prior) {
+    $trace = Join-Path $item.run_dir 'comparison.json'
+    $settings = Join-Path $item.run_dir 'baseline\scenario.json'
+    if (Test-Path $trace) {
+      $pair = Get-Content $trace -Raw | ConvertFrom-Json
+      $config = Get-Content $settings -Raw | ConvertFrom-Json
+      $history += @{cycle=$item.index;lead_kmh=$config.lead_speed_kmh;metrics=$pair.runs.metrics}
+    }
+  }
+  $done = Join-Path $block 'complete.json'
+  if (!(Test-Path $done)) {
+    @{history=$history;free_mb=(Get-FreeMemoryMB)} | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $block 'evidence.json') -Encoding UTF8
+    Write-Record @{event='agent';stage='agents';utc=[DateTime]::UtcNow.ToString('o');message='Omega collecting Sonar findings and ACC evidence'}
+    $qualityMode = if ($VerifyOnly) { '--verify-agents' } else { '--repair' }
+    & $node (Join-Path $repo 'scripts\run_omega_quality.mjs') --project S-PADMANABAN-2001_DriveScenario-Lab $qualityMode | Tee-Object -FilePath (Join-Path $block 'agents.log') | Out-Host
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $env:ACC_SCENARIO)) { throw "Agent workflow stopped. Inspect $block" }
+    Copy-Item (Join-Path $block 'gate-decision.json') $done
+  }
+  if ((Get-FreeMemoryMB) -lt $MinFreeMemoryMB) { throw 'Low RAM after agent review. Resume when memory recovers.' }
+}
+
+if ($VerifyOnly -and $ResumeSession) { throw 'Verification needs a new session' }
 if ($ResumeSession) {
   $resolvedRuns = [System.IO.Path]::GetFullPath($runs).TrimEnd('\') + '\'
   $resolvedSession = [System.IO.Path]::GetFullPath($ResumeSession).TrimEnd('\') + '\'
@@ -132,11 +171,15 @@ if ($ResumeSession) {
   Write-Checkpoint 'starting'
 }
 
+Write-Host "Session $root"
 $exitCode = 0
 try {
   if ([string]$checkpointState.status -eq 'paused_low_memory') { Write-Record @{event='resume';utc=[DateTime]::UtcNow.ToString('o');reason='operator resumed after low-memory pause'} }
   $memory = Get-FreeMemoryMB
-  if ($memory -lt $MinFreeMemoryMB) {
+  if ($VerifyOnly) {
+    Invoke-NightAgents
+    $overall = 'verified_agents_only'
+  } elseif ($memory -lt $MinFreeMemoryMB) {
     Write-Record @{event='low_memory_pause';free_memory_mb=$memory;required_free_memory_mb=$MinFreeMemoryMB;utc=[DateTime]::UtcNow.ToString('o');resume_required=$true}
     Write-Checkpoint 'paused_low_memory'
     $overall = 'paused_low_memory'; $exitCode = 2
@@ -150,7 +193,10 @@ try {
       if (-not $ownedProcess -or -not $ownedProcess.ExecutablePath -or -not [string]::Equals([System.IO.Path]::GetFullPath($ownedProcess.ExecutablePath),[System.IO.Path]::GetFullPath($carlaExe),[StringComparison]::OrdinalIgnoreCase)) { throw "CARLA RPC port $Port is already in use by a process this session cannot safely manage. Close that CARLA window and resume this session." }
       $ownedServer = Get-Process -Id ([int]$savedPid)
       Write-Record @{event='carla_reclaimed';pid=$savedPid;utc=[DateTime]::UtcNow.ToString('o')}
-    } else { Start-OwnedCarla }
+    }
+    if ($Agents -and $ownedServer) { Stop-OwnedCarla }
+    Invoke-NightAgents
+    if (!$ownedServer) { Start-OwnedCarla }
     $overall = 'running'
     while ($activeWorkSeconds -lt ($DurationHours*3600)) {
       if (-not $ownedServer -or $ownedServer.HasExited -or -not (Test-RpcPort $Port)) {
@@ -240,6 +286,7 @@ try {
         $reason = if ($memoryReason) { 'memory_floor_reached' } else { 'scheduled_cooldown' }
         $windowCount = 0
         if (-not (Wait-ForCooldown $reason)) { $overall='paused_low_memory'; $exitCode=2; break }
+        Invoke-NightAgents
         Start-OwnedCarla
       }
       Write-Record @{event='heartbeat';cycle=$cycle;stage='running';utc=[DateTime]::UtcNow.ToString('o');active_work_seconds=[math]::Round($activeWorkSeconds,1);target_work_seconds=($DurationHours*3600);free_memory_mb=(Get-FreeMemoryMB)}

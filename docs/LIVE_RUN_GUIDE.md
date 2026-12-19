@@ -2,14 +2,26 @@
 
 The supervisor runs paired CARLA cut-in scenarios, saves evidence, and stops its CARLA server during cooling breaks. The local dashboard reads those files. The six-hour target counts successful cycle time, excluding cooling and downtime; it is a project metric, not proof that Omega ran autonomous agents for six hours. The ACC stages use deterministic Omega tools. See [quality operations](TOOL_SETUP.md) for model-assisted repair.
 
-## Start
+## Integrated six-hour campaign
+
+Close any manually started CARLA window and run this in PowerShell.
+
+~~~powershell
+powershell.exe -NoProfile -File G:\NightShift_H\DriveScenario-Lab\scripts\start_nightshift.ps1
+~~~
+
+The launcher opens http://127.0.0.1:8766 and prints a session folder. Append -ResumeSession followed by that full folder path to resume. Append -VerifyOnly on a fresh invocation to check the dashboard, provider and Sonar decisions without simulation or publication.
+
+Omega runs an analyst, planner and quality agent through the signed-in Tirion provider before driving and after each two-cycle block and five-minute cooling break. They use the last three successful comparisons, RAM and current Sonar findings. The planner chooses 14, 15 or 16 km/h lead speed. The quality agent can request a validated UTC fix, defer, or pause. See [repair limits](TOOL_SETUP.md). Each block uses up to three decision calls plus eligible repairs. Provider limits or a pause can interrupt the run. Check agents-*/ for evidence, prompts, answers, scenario, Sonar and gate decisions. Each completed cycle contributes its wall duration to the six-hour target. Cooling, startup and separate decision calls add elapsed time. The supervisor uses a 3000 MB free RAM floor.
+
+## Standalone simulator controls
 
 Close any manually started CARLA window first. The supervisor needs port 2000 and manages its own CARLA process. Keep the external G: drive connected. The existing CARLA Python environment is on F:.
 
 **PowerShell window 1:**
 
 ```powershell
-Set-Location 'G:\NightShift_H\DriveScenario-Lab\worktrees\sensor-callback-fix'
+Set-Location 'G:\NightShift_H\DriveScenario-Lab'
 .\scripts\start_live_dashboard.ps1
 ```
 
@@ -18,7 +30,7 @@ Open [the local dashboard](http://127.0.0.1:8765). It shows the most recently sa
 **PowerShell window 2 — resume the interrupted session:**
 
 ```powershell
-Set-Location 'G:\NightShift_H\DriveScenario-Lab\worktrees\sensor-callback-fix'
+Set-Location 'G:\NightShift_H\DriveScenario-Lab'
 .\scripts\run_acc_6h.ps1 -ResumeSession 'G:\NightShift_H\DriveScenario-Lab\runs\acc-soak-20261218T230148Z' -DurationHours 6 -PauseEveryCycles 3 -CooldownMinutes 3 -MinFreeMemoryMB 2400
 ```
 

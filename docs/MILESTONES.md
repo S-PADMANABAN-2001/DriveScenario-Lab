@@ -9,4 +9,4 @@
 | Quality | [Merged repair](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) and [main scan](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab) |
 | Submission | Include six hours of agent activity, recovery evidence, the short video and the organizer feedback form |
 
-The ACC stages are deterministic Omega tools. Model-assisted repair runs separately. The cycle timer alone cannot prove autonomous AI activity throughout that interval.
+The integrated launcher schedules Tirion decisions and Sonar checks between ACC blocks. Inspect the timestamped agent log alongside cycle time.
