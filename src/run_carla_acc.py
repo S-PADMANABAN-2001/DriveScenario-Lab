@@ -106,6 +106,11 @@ def run_one(client, map_name, gap_s, out_dir, seed):
     status = "failed"
     events = []
     sensor_lock = threading.Lock()
+    sensor_drained = threading.Condition(sensor_lock)
+    sensor_in_flight = 0
+    sensor_callbacks_enabled = True
+    sensor_stop_requested = False
+    sensor_listeners_started = False
     sensor_counts = {"camera_front": 0, "lidar_roof": 0}
     sensor_errors = []
     sensors_root = os.path.join(out_dir, "sensors")
@@ -154,6 +159,11 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         actors.append(lidar)
 
         def save_sensor(sensor_name, data):
+            nonlocal sensor_in_flight
+            with sensor_drained:
+                if not sensor_callbacks_enabled:
+                    return
+                sensor_in_flight += 1
             try:
                 suffix = ".png" if sensor_name == "camera_front" else ".bin"
                 rel = os.path.join("sensors", sensor_name, "frame_%06d%s" % (data.frame, suffix)).replace("\\", "/")
@@ -179,7 +189,35 @@ def run_one(client, map_name, gap_s, out_dir, seed):
             except Exception as exc:
                 with sensor_lock:
                     sensor_errors.append("%s frame %s: %s" % (sensor_name, getattr(data, "frame", "?"), exc))
+            finally:
+                with sensor_drained:
+                    sensor_in_flight -= 1
+                    sensor_drained.notify_all()
 
+        def stop_and_drain_sensors(timeout):
+            nonlocal sensor_callbacks_enabled, sensor_stop_requested
+            # Close the callback gate first: already-running callbacks are
+            # counted below, while any late queued callback becomes a no-op.
+            with sensor_drained:
+                sensor_callbacks_enabled = False
+                should_stop_sensors = not sensor_stop_requested
+                sensor_stop_requested = True
+            if should_stop_sensors:
+                for sensor_name, sensor in (("camera_front", camera), ("lidar_roof", lidar)):
+                    try:
+                        sensor.stop()
+                    except Exception as exc:
+                        with sensor_lock:
+                            sensor_errors.append("%s stop: %s" % (sensor_name, exc))
+            deadline = time.time() + timeout
+            with sensor_drained:
+                while sensor_in_flight:
+                    remaining = deadline - time.time()
+                    if remaining <= 0:
+                        raise RuntimeError("Sensor callbacks did not drain within %.1f seconds" % timeout)
+                    sensor_drained.wait(remaining)
+
+        sensor_listeners_started = True
         camera.listen(lambda data: save_sensor("camera_front", data))
         lidar.listen(lambda data: save_sensor("lidar_roof", data))
         for _ in range(WARMUP):
@@ -270,9 +308,18 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         ego_displacement = math.sqrt((float(last["ego_x"]) - float(first["ego_x"])) ** 2 + (float(last["ego_y"]) - float(first["ego_y"])) ** 2)
         deadline = time.time() + 8.0
         expected_sensor_frames = int(DURATION / SENSOR_TICK)
-        while time.time() < deadline and min(sensor_counts.values()) < max(4, expected_sensor_frames // 2):
+        while time.time() < deadline:
+            with sensor_lock:
+                enough_frames = min(sensor_counts.values()) >= max(4, expected_sensor_frames // 2)
+            if enough_frames:
+                break
             time.sleep(0.05)
-        metrics = {"source": "derived from samples.csv", "sample_count": len(rows), "in_lane_samples": len(occupied), "ego_displacement_m": round(ego_displacement, 3), "camera_frames": sensor_counts["camera_front"], "lidar_frames": sensor_counts["lidar_roof"], "sensor_error_count": len(sensor_errors), "min_positive_gap_m": min_gap, "min_time_headway_s": min_headway, "max_brake_command_0_1": max_brake, "first_brake_event_s": events[0]["sim_time_s"] if events else None}
+        stop_and_drain_sensors(10.0)
+        with sensor_lock:
+            final_counts = dict(sensor_counts)
+            final_errors = list(sensor_errors)
+            manifest_file.flush()
+        metrics = {"source": "derived from samples.csv", "sample_count": len(rows), "in_lane_samples": len(occupied), "ego_displacement_m": round(ego_displacement, 3), "camera_frames": final_counts["camera_front"], "lidar_frames": final_counts["lidar_roof"], "sensor_error_count": len(final_errors), "min_positive_gap_m": min_gap, "min_time_headway_s": min_headway, "max_brake_command_0_1": max_brake, "first_brake_event_s": events[0]["sim_time_s"] if events else None}
         with open(os.path.join(out_dir, "metrics.json"), "w") as f:
             json.dump(metrics, f, indent=2)
         with open(os.path.join(out_dir, "events.json"), "w") as f:
@@ -280,25 +327,36 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         cfg = {"scenario_id": SCENARIO_CONFIG.get("id"), "source": SCENARIO_CONFIG.get("source"), "scenario": "same-direction adjacent-lane cut-in", "control": "longitudinal ego uses CARLA physics; target trajectory is kinematic CARLA actor ground truth", "candidate_time_gap_s": gap_s, "standstill_gap_m": STANDSTILL_M, "ego_speed_target_kmh": EGO_TARGET_KMH, "lead_speed_kmh": LEAD_TARGET_KMH, "cut_in_start_s": CUT_IN_AT, "cut_in_duration_s": CUT_IN_DURATION, "fixed_delta_s": DT, "duration_s": DURATION, "random_seed": seed, "sensor_capture": {"camera_front": {"type": "sensor.camera.rgb", "width": CAMERA_WIDTH, "height": CAMERA_HEIGHT, "fov_deg": CAMERA_FOV, "sensor_tick_s": SENSOR_TICK}, "lidar_roof": {"type": "sensor.lidar.ray_cast", "channels": LIDAR_CHANNELS, "range_m": LIDAR_RANGE, "points_per_second": LIDAR_POINTS_PER_SECOND, "sensor_tick_s": SENSOR_TICK}}, "assessment": "POC parameters only; not OEM or regulatory limits"}
         with open(os.path.join(out_dir, "scenario.json"), "w") as f:
             json.dump(cfg, f, indent=2)
-        meta = {"status": status, "started_utc": datetime.utcnow().isoformat() + "Z", "map": map_name, "carla_server_version": str(client.get_server_version()), "carla_client_version": str(client.get_client_version()), "python": "3.7.9", "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors", "route_adjacent_side": side, "elapsed_wall_s": round(time.time() - started, 2), "sensor_errors": list(sensor_errors), "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"}
+        meta = {"status": status, "started_utc": datetime.utcnow().isoformat() + "Z", "map": map_name, "carla_server_version": str(client.get_server_version()), "carla_client_version": str(client.get_client_version()), "python": "3.7.9", "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors", "route_adjacent_side": side, "elapsed_wall_s": round(time.time() - started, 2), "sensor_errors": final_errors, "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"}
         with open(os.path.join(out_dir, "metadata.json"), "w") as f:
             json.dump(meta, f, indent=2)
         return {"dir": out_dir, "metrics": metrics, "events": events, "meta": meta}
     finally:
-        for actor in reversed(actors):
+        sensors_stopped_and_drained = not sensor_listeners_started
+        if sensor_listeners_started:
             try:
-                actor.destroy()
+                stop_and_drain_sensors(10.0)
+                sensors_stopped_and_drained = True
             except Exception:
                 pass
-        try:
-            manifest_file.close()
-        except Exception:
-            pass
-        try:
-            world.apply_settings(original)
-        except Exception:
+        if sensors_stopped_and_drained:
+            for actor in reversed(actors):
+                try:
+                    actor.destroy()
+                except Exception:
+                    pass
+            try:
+                manifest_file.close()
+            except Exception:
+                pass
+            try:
+                world.apply_settings(original)
+            except Exception:
+                with open(os.path.join(out_dir, "cleanup-error.log"), "w") as cleanup_file:
+                    cleanup_file.write(traceback.format_exc())
+        else:
             with open(os.path.join(out_dir, "cleanup-error.log"), "w") as cleanup_file:
-                cleanup_file.write(traceback.format_exc())
+                cleanup_file.write("Sensor callbacks remained active after the bounded drain timeout; actors, manifest, and world settings were left untouched to avoid racing a live callback.\n")
 
 
 def main():
