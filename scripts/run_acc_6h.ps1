@@ -140,6 +140,8 @@ try {
     Write-Record @{event='low_memory_pause';free_memory_mb=$memory;required_free_memory_mb=$MinFreeMemoryMB;utc=[DateTime]::UtcNow.ToString('o');resume_required=$true}
     Write-Checkpoint 'paused_low_memory'
     $overall = 'paused_low_memory'; $exitCode = 2
+  } elseif ($activeWorkSeconds -ge ($DurationHours*3600)) {
+    $overall = 'completed'
   } else {
     if (Test-RpcPort $Port) {
       $savedPid = if ($checkpointState) { $checkpointState.carla_pid } else { $null }
@@ -163,6 +165,8 @@ try {
       $stdout = Join-Path $root ("cycle-{0:D4}-attempt-{1}.out.log" -f $index,$attempt)
       $stderr = Join-Path $root ("cycle-{0:D4}-attempt-{1}.err.log" -f $index,$attempt)
       $proc = Start-Process -FilePath $node -ArgumentList @("$repo\scripts\run_omega_acc.mjs") -WorkingDirectory $repo -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+      # Keep the process handle open so Windows PowerShell retains ExitCode.
+      $null = $proc.Handle
       $memoryInterrupted = $false
       $drillInterrupted = $false
       while ($true) {
@@ -186,6 +190,7 @@ try {
           break
         }
       }
+      if (-not $proc.WaitForExit(10000)) { throw 'The cycle process did not stop within 10 seconds.' }
       $proc.Refresh()
       $latest = Get-ChildItem -LiteralPath $runs -Directory -Filter 'acc-cutin-*' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
       $accept = 'missing'; $complete = $false; $runDir = $null
