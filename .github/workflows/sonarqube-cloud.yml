@@ -27,7 +27,7 @@ jobs:
       - name: Measure sensor lifecycle coverage
         run: |
           python -m pip install --disable-pip-version-check coverage
-          python -m coverage run --source=src.sensor_lifecycle -m unittest discover -s tests
+          python -m coverage run --source=src,scripts -m unittest discover -s tests
           python -m coverage xml -o coverage.xml
       - name: Scan and wait for quality gate
         uses: SonarSource/sonarqube-scan-action@v7

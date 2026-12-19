@@ -40,8 +40,9 @@ DriveScenario Lab is the broader product. ACC cut-in is the first completed impl
 
 - Six-hour runner logs each Omega/CARLA cycle, memory level, and checkpoints; it stops on a failed cycle or low-memory condition.
 - First attempt: four cycles passed, then cycle five hit a CARLA RPC timeout. The runner stopped and preserved logs.
-- Recovery attempt `runs/acc-soak-20261218T230148Z/` is active; 24 cycles had passed by 2026-12-19 00:09 UTC. **No six-hour pass is claimed until its final result says `completed`.**
-- CARLA client timeout is 30 seconds, and the runner restarts its own server every three passing cycles.
+- Recovery attempt `runs/acc-soak-20261218T230148Z/` stopped after 46 passing cycles. The operator reported a system hang; the precise crash time was not recorded. About 1.87 hours of cycle work was recorded. **The six-hour requirement is not met.**
+- The supervisor can resume this session, preserve completed cycles, stop CARLA every three cycles for a cooling break, and pause on low available RAM. It records interruptions, checkpoints and cooldowns. Cooling time does not count toward the six hours of successful cycle work.
+- A local live dashboard shows saved camera frames, raw LiDAR plots, gap traces, supervisor status and alerts. Morning reports are generated on exit. See `docs/LIVE_RUN_GUIDE.md` for commands. A full resumed run and a live recovery demonstration remain to be performed.
 
 ## M6 â€” Expand to additional driving systems: future work
 

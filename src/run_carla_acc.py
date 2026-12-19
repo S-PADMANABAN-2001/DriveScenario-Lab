@@ -17,8 +17,8 @@ import carla
 from sensor_lifecycle import SensorCapture, cleanup_sensor_capture, save_sensor_data
 
 
-ROOT = r"G:\NightShift_H\DriveScenario-Lab"
-DEFAULT_OUT = os.path.join(ROOT, "runs")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_OUT = os.environ.get("DRIVE_SCENARIO_RUNS_ROOT", os.path.join(ROOT, "runs"))
 DT = 0.1
 DURATION = 14.0
 SENSOR_TICK = 0.5
@@ -159,6 +159,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         with open(samples_path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
+            f.flush()
             for frame in range(int(DURATION / DT)):
                 t = frame * DT
                 carla_frame = world.get_snapshot().frame + 1
@@ -226,6 +227,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
                 if event and (not events or events[-1]["name"] != event):
                     events.append({"sim_time_s": round(t, 3), "name": event, "gap_m": round(gap, 3), "desired_gap_m": round(desired_gap, 3)})
                 writer.writerow({"carla_frame": carla_frame, "sim_time_s": round(t, 3), "ego_x": round(ego_loc.x, 3), "ego_y": round(ego_loc.y, 3), "lead_x": round(lead_loc.x, 3), "lead_y": round(lead_loc.y, 3), "in_lane": int(in_lane), "gap_m": round(gap, 3), "ego_speed_mps": round(ego_v, 3), "lead_speed_mps": round(lead_speed, 3), "relative_speed_mps": round(rel_speed, 3), "headway_s": "" if headway is None else round(headway, 3), "desired_gap_m": round(desired_gap, 3), "throttle": round(throttle, 3), "brake": round(brake, 3), "event": event})
+                f.flush()  # Make the latest trace visible to the local dashboard.
                 world.tick()
         status = "completed"
         # Metrics computed solely from saved raw CARLA trace.

@@ -1,71 +1,250 @@
-param([ValidateRange(1,6)][int]$DurationHours = 6, [int]$Port = 2000)
+param(
+  [ValidateRange(1,24)][int]$DurationHours = 6,
+  [int]$Port = 2000,
+  [ValidateRange(1,12)][int]$PauseEveryCycles = 3,
+  [ValidateRange(1,60)][int]$CooldownMinutes = 3,
+  [ValidateRange(1024,8192)][int]$MinFreeMemoryMB = 2400,
+  [string]$ResumeSession = '',
+  [ValidateRange(0,100000)][int]$InterruptAtCycle = 0,
+  [ValidateRange(20,300)][int]$InterruptAfterSeconds = 30
+)
 $ErrorActionPreference = 'Stop'
-$repo = 'G:\NightShift_H\DriveScenario-Lab'
+$repo = Split-Path -Parent $PSScriptRoot
+$repoParent = Split-Path -Parent $repo
+$projectRoot = if ((Split-Path -Leaf $repoParent) -eq 'worktrees') { Split-Path -Parent $repoParent } else { $repo }
+$runs = Join-Path $projectRoot 'runs'
+$env:DRIVE_SCENARIO_RUNS_ROOT = $runs
 $node = 'G:\NightShift_H\tools\node-v22.23.5-win-x64\node.exe'
+$python = 'F:\CARLA_0.9.11\WindowsNoEditor\PythonAPI\examples\carla911_env\Scripts\python.exe'
 $carlaExe = 'F:\CARLA_0.9.11\WindowsNoEditor\CarlaUE4.exe'
-$session = 'acc-soak-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
-$root = Join-Path "$repo\runs" $session
-New-Item -ItemType Directory -Force $root | Out-Null
-$log = Join-Path $root 'soak.jsonl'
-$checkpoint = Join-Path $root 'checkpoint.json'
-$deadline = [DateTime]::UtcNow.AddHours($DurationHours)
 $ownedServer = $null
 $cycle = 0
-$overall = 'passed'
+$activeWorkSeconds = 0.0
+$overall = 'interrupted'
+$pendingIndex = $null
+$resumeAttempt = 1
+$windowCount = 0
+
 function Test-RpcPort([int]$PortNumber) {
   $client = New-Object System.Net.Sockets.TcpClient
   try { $task = $client.BeginConnect('127.0.0.1',$PortNumber,$null,$null); if (-not $task.AsyncWaitHandle.WaitOne(300)) { return $false }; $client.EndConnect($task); return $true }
   catch { return $false } finally { $client.Close() }
 }
-function Write-Record($Value) { ($Value | ConvertTo-Json -Compress -Depth 8) | Add-Content -Encoding UTF8 $log }
-function Stop-OwnedCarla($Process) {
-  if ($Process) { & "$env:SystemRoot\System32\taskkill.exe" /PID $Process.Id /T /F 2>&1 | Out-Null; Start-Sleep -Seconds 5; Write-Record @{event='carla_stopped';pid=$Process.Id;utc=[DateTime]::UtcNow.ToString('o')} }
+function Get-FreeMemoryMB { [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024,0) }
+function Write-Record($Value) { ($Value | ConvertTo-Json -Compress -Depth 8) | Add-Content -LiteralPath $log -Encoding UTF8 }
+function Write-Checkpoint([string]$State, $PendingCycle = $null) {
+  $obj = @{session=$session;status=$State;started_utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);active_work_seconds=[math]::Round($activeWorkSeconds,1);last_completed_cycle=$cycle;pending_cycle=$PendingCycle;run_dir=$lastRunDir;free_memory_mb=(Get-FreeMemoryMB);carla_pid=if($ownedServer){$ownedServer.Id}else{$null};updated_utc=[DateTime]::UtcNow.ToString('o')}
+  $temp = $checkpoint + '.tmp'
+  $obj | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8
+  Move-Item -LiteralPath $temp -Destination $checkpoint -Force
+}
+function Stop-OwnedCarla {
+  if ($script:ownedServer) {
+    $pidToStop = $script:ownedServer.Id
+    & "$env:SystemRoot\System32\taskkill.exe" /PID $pidToStop /T /F 2>&1 | Out-Null
+    Start-Sleep -Seconds 4
+    Write-Record @{event='carla_stopped';pid=$pidToStop;utc=[DateTime]::UtcNow.ToString('o')}
+    $script:ownedServer = $null
+    Write-Checkpoint 'cooldown'
+  }
 }
 function Start-OwnedCarla {
+  if (Test-RpcPort $Port) { throw "CARLA RPC port $Port is already in use. Close any manually started CARLA window so this supervisor can stop and cool CARLA between work blocks." }
   $process = Start-Process -FilePath $carlaExe -ArgumentList @("-carla-rpc-port=$Port",'-quality-level=Low','-windowed','-ResX=640','-ResY=480','-nosound') -PassThru -WindowStyle Hidden
+  $script:ownedServer = $process
   Write-Record @{event='carla_started';pid=$process.Id;utc=[DateTime]::UtcNow.ToString('o')}
+  Write-Checkpoint 'starting'
   $readyUntil = [DateTime]::UtcNow.AddMinutes(3)
   while ([DateTime]::UtcNow -lt $readyUntil -and -not (Test-RpcPort $Port)) { Start-Sleep -Seconds 3; if ($process.HasExited) { throw "CARLA exited with $($process.ExitCode)" } }
   if (-not (Test-RpcPort $Port)) { throw 'CARLA RPC did not become ready within 3 minutes.' }
-  return $process
 }
-Write-Record @{event='start';utc=[DateTime]::UtcNow.ToString('o');duration_hours=$DurationHours;port=$Port;repo=$repo;restart_interval_cycles=3}
-try {
-  if (-not (Test-RpcPort $Port)) { $ownedServer = Start-OwnedCarla }
-  else { Write-Record @{event='carla_reused';utc=[DateTime]::UtcNow.ToString('o')} }
+function Wait-ForCooldown([string]$Reason) {
+  $deadline = [DateTime]::UtcNow.AddMinutes($CooldownMinutes)
+  Write-Record @{event='cooldown_start';reason=$Reason;cooldown_minutes=$CooldownMinutes;utc=[DateTime]::UtcNow.ToString('o');active_work_seconds=[math]::Round($activeWorkSeconds,1)}
+  Write-Checkpoint 'cooldown'
   while ([DateTime]::UtcNow -lt $deadline) {
-    if (-not (Test-RpcPort $Port)) {
-      if ($ownedServer) { Stop-OwnedCarla $ownedServer; $ownedServer=$null; $ownedServer=Start-OwnedCarla }
-      else { throw 'The externally running CARLA server became unavailable.' }
-    }
-    $cycle++; $started = [DateTime]::UtcNow
-    $stdout = Join-Path $root ("cycle-{0:D4}.out.log" -f $cycle); $stderr = Join-Path $root ("cycle-{0:D4}.err.log" -f $cycle)
-    $proc = Start-Process -FilePath $node -ArgumentList @("$repo\scripts\run_omega_acc.mjs") -WorkingDirectory $repo -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-    $latest = Get-ChildItem "$repo\runs" -Directory -Filter 'acc-cutin-*' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-    $accept = 'missing'; $complete = $false
-    if ($latest) {
-      $acceptFile = Join-Path $latest.FullName 'acceptance.json'
-      if (Test-Path $acceptFile) { $accept = (Get-Content $acceptFile -Raw | ConvertFrom-Json).status }
-      $complete = (Test-Path (Join-Path $latest.FullName 'requirements-validation.json')) -and (Test-Path (Join-Path $latest.FullName 'security\security-review.json')) -and (Test-Path (Join-Path $latest.FullName 'artifact-manifest.json'))
-    }
-    $freeMB = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024,0)
-    $status = if ($proc.ExitCode -eq 0 -and $accept -eq 'passed' -and $complete) { 'passed' } else { 'failed' }
-    $runDir = $null; if ($latest) { $runDir=$latest.FullName }
-    $record = @{event='cycle';index=$cycle;started_utc=$started.ToString('o');ended_utc=[DateTime]::UtcNow.ToString('o');exit_code=$proc.ExitCode;status=$status;acceptance=$accept;complete_evidence=$complete;free_memory_mb=$freeMB;run_dir=$runDir}
-    Write-Record $record
-    $record | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 $checkpoint
-    if ($status -ne 'passed' -or $freeMB -lt 700) { $overall='failed'; Write-Record @{event='stop';reason=if($freeMB -lt 700){'low_memory'}else{'cycle_failed'};utc=[DateTime]::UtcNow.ToString('o')}; break }
-    Write-Record @{event='heartbeat';cycle=$cycle;utc=[DateTime]::UtcNow.ToString('o');until_utc=$deadline.ToString('o')}
-    if ($ownedServer -and $cycle % 3 -eq 0 -and [DateTime]::UtcNow -lt $deadline) { Stop-OwnedCarla $ownedServer; $ownedServer=$null; $ownedServer=Start-OwnedCarla; Write-Record @{event='carla_periodic_restart';after_cycle=$cycle;utc=[DateTime]::UtcNow.ToString('o')} }
-    if ([DateTime]::UtcNow -lt $deadline) { Start-Sleep -Seconds 10 }
+    $mem = Get-FreeMemoryMB
+    Write-Record @{event='heartbeat';stage='cooldown';utc=[DateTime]::UtcNow.ToString('o');free_memory_mb=$mem;active_work_seconds=[math]::Round($activeWorkSeconds,1)}
+    Start-Sleep -Seconds ([int][math]::Ceiling([math]::Min(20,[math]::Max(1,($deadline-[DateTime]::UtcNow).TotalSeconds))))
   }
-} catch { $overall='failed'; Write-Record @{event='exception';utc=[DateTime]::UtcNow.ToString('o');message=$_.Exception.Message} }
-finally {
-  if ($ownedServer) { Stop-OwnedCarla $ownedServer }
-  $startedUtc = (Get-Content $log -TotalCount 1 | ConvertFrom-Json).utc
-  $finalStatus = $overall; if ([DateTime]::UtcNow -ge $deadline -and $overall -eq 'passed') { $finalStatus='completed' }
-  $result = @{session=$session;status=$finalStatus;cycles=$cycle;started_utc=$startedUtc;ended_utc=[DateTime]::UtcNow.ToString('o');deadline_utc=$deadline.ToString('o')}
-  $result | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $root 'result.json')
-  Write-Record @{event='finish';status=$finalStatus;cycles=$cycle;utc=[DateTime]::UtcNow.ToString('o')}
+  $recovered = 0
+  $recoveryLimit = [DateTime]::UtcNow.AddMinutes(10)
+  while ([DateTime]::UtcNow -lt $recoveryLimit -and $recovered -lt 2) {
+    $mem = Get-FreeMemoryMB
+    if ($mem -ge $MinFreeMemoryMB) { $recovered++ } else { $recovered=0 }
+    Write-Record @{event='memory_check';stage='cooldown';free_memory_mb=$mem;required_free_memory_mb=$MinFreeMemoryMB;recovered_samples=$recovered;utc=[DateTime]::UtcNow.ToString('o')}
+    if ($recovered -lt 2) { Start-Sleep -Seconds 30 }
+  }
+  if ($recovered -lt 2) {
+    Write-Record @{event='low_memory_pause';free_memory_mb=(Get-FreeMemoryMB);required_free_memory_mb=$MinFreeMemoryMB;utc=[DateTime]::UtcNow.ToString('o');resume_required=$true}
+    Write-Checkpoint 'paused_low_memory'
+    return $false
+  }
+  Write-Record @{event='cooldown_end';free_memory_mb=(Get-FreeMemoryMB);utc=[DateTime]::UtcNow.ToString('o')}
+  return $true
 }
-if ($overall -ne 'passed' -or [DateTime]::UtcNow -lt $deadline) { exit 2 }
+
+if ($ResumeSession) {
+  $resolvedRuns = [System.IO.Path]::GetFullPath($runs).TrimEnd('\') + '\'
+  $resolvedSession = [System.IO.Path]::GetFullPath($ResumeSession).TrimEnd('\') + '\'
+  if (-not $resolvedSession.StartsWith($resolvedRuns,[StringComparison]::OrdinalIgnoreCase)) { throw 'ResumeSession must point to a folder inside the project runs directory.' }
+  $root = $resolvedSession.TrimEnd('\')
+  if (-not (Test-Path (Join-Path $root 'soak.jsonl'))) { throw 'The selected resume folder has no soak.jsonl.' }
+  $log = Join-Path $root 'soak.jsonl'; $checkpoint = Join-Path $root 'checkpoint.json'
+  $oldResult = Join-Path $root 'result.json'
+  if ((Test-Path $oldResult) -and ((Get-Content -LiteralPath $oldResult -Raw | ConvertFrom-Json).status -eq 'completed')) { throw 'This session is already complete and cannot be resumed.' }
+  $records = @(Get-Content -LiteralPath $log | ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } | Where-Object { $_ })
+  $startEvent = $records | Where-Object { $_.event -eq 'start' } | Select-Object -First 1
+  if (-not $startEvent) { throw 'The selected soak log has no start record.' }
+  $session = Split-Path $root -Leaf
+  $startedUtc = $startEvent.utc
+  $checkpointState = if (Test-Path $checkpoint) { Get-Content -LiteralPath $checkpoint -Raw | ConvertFrom-Json } else { $null }
+  $cycles = @($records | Where-Object { $_.event -eq 'cycle' })
+  foreach ($entry in $cycles) { if ($entry.status -eq 'passed' -and $entry.started_utc -and $entry.ended_utc) { $activeWorkSeconds += ([DateTime]::Parse($entry.ended_utc).ToUniversalTime() - [DateTime]::Parse($entry.started_utc).ToUniversalTime()).TotalSeconds } }
+  $cycle = 0; if ($cycles.Count) { $cycle = [int](($cycles | Measure-Object -Property index -Maximum).Maximum) }
+  $lastRunDir = $null; if ($checkpointState -and $checkpointState.run_dir) { $lastRunDir = $checkpointState.run_dir }
+  $pendingStarts = @($records | Where-Object { $_.event -eq 'cycle_start' } | Sort-Object index -Descending)
+  if ($pendingStarts.Count) {
+    $candidate = $pendingStarts[0]
+    $sameIndex = @($cycles | Where-Object { $_.index -eq $candidate.index })
+    $terminal = @($sameIndex | Where-Object { $_.status -eq 'passed' -or $_.status -eq 'failed' })
+    if (-not $terminal.Count) {
+      $pendingIndex = [int]$candidate.index
+      $resumeAttempt = [int](($sameIndex | Measure-Object -Property attempt -Maximum).Maximum) + 1
+      if (-not ($sameIndex | Where-Object { $_.status -eq 'interrupted' })) { Write-Record @{event='cycle_interrupted';index=$pendingIndex;previous_attempt=$candidate.attempt;observed_utc=[DateTime]::UtcNow.ToString('o');cause='Process ended before a complete cycle checkpoint; partial artifacts are preserved.'} }
+      $cycle = $pendingIndex - 1
+    }
+  }
+  Write-Record @{event='resume';utc=[DateTime]::UtcNow.ToString('o');last_completed_cycle=$cycle;pending_cycle=$pendingIndex;active_work_seconds=[math]::Round($activeWorkSeconds,1);resume_attempt=$resumeAttempt}
+  if (Test-Path $oldResult) {
+    $archive = Join-Path $root ('result-before-resume-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ') + '.json')
+    Copy-Item -LiteralPath $oldResult -Destination $archive
+    @{session=$session;status='running';started_utc=$startedUtc;duration_hours=$DurationHours;active_work_seconds=[math]::Round($activeWorkSeconds,1)} | ConvertTo-Json | Set-Content -LiteralPath $oldResult -Encoding UTF8
+  }
+  Write-Checkpoint 'running' $pendingIndex
+} else {
+  $session = 'acc-soak-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
+  $root = Join-Path $runs $session
+  New-Item -ItemType Directory -Force -Path $root | Out-Null
+  $log = Join-Path $root 'soak.jsonl'; $checkpoint = Join-Path $root 'checkpoint.json'
+  $startedUtc = [DateTime]::UtcNow.ToString('o')
+  Write-Record @{event='start';utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);port=$Port;repo=$repo;cooldown_minutes=$CooldownMinutes;pause_every_cycles=$PauseEveryCycles;min_free_memory_mb=$MinFreeMemoryMB}
+  Write-Checkpoint 'starting'
+}
+
+$exitCode = 0
+try {
+  if ([string]$checkpointState.status -eq 'paused_low_memory') { Write-Record @{event='resume';utc=[DateTime]::UtcNow.ToString('o');reason='operator resumed after low-memory pause'} }
+  $memory = Get-FreeMemoryMB
+  if ($memory -lt $MinFreeMemoryMB) {
+    Write-Record @{event='low_memory_pause';free_memory_mb=$memory;required_free_memory_mb=$MinFreeMemoryMB;utc=[DateTime]::UtcNow.ToString('o');resume_required=$true}
+    Write-Checkpoint 'paused_low_memory'
+    $overall = 'paused_low_memory'; $exitCode = 2
+  } else {
+    if (Test-RpcPort $Port) {
+      $savedPid = if ($checkpointState) { $checkpointState.carla_pid } else { $null }
+      $ownedProcess = $null
+      if ($savedPid) { $ownedProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $savedPid" -ErrorAction SilentlyContinue }
+      if (-not $ownedProcess -or -not $ownedProcess.ExecutablePath -or -not [string]::Equals([System.IO.Path]::GetFullPath($ownedProcess.ExecutablePath),[System.IO.Path]::GetFullPath($carlaExe),[StringComparison]::OrdinalIgnoreCase)) { throw "CARLA RPC port $Port is already in use by a process this session cannot safely manage. Close that CARLA window and resume this session." }
+      $ownedServer = Get-Process -Id ([int]$savedPid)
+      Write-Record @{event='carla_reclaimed';pid=$savedPid;utc=[DateTime]::UtcNow.ToString('o')}
+    } else { Start-OwnedCarla }
+    $overall = 'running'
+    while ($activeWorkSeconds -lt ($DurationHours*3600)) {
+      if (-not $ownedServer -or $ownedServer.HasExited -or -not (Test-RpcPort $Port)) {
+        if ($ownedServer) { Stop-OwnedCarla }
+        Start-OwnedCarla
+      }
+      $index = if ($null -ne $pendingIndex) { [int]$pendingIndex } else { $cycle + 1 }
+      $attempt = if ($null -ne $pendingIndex) { $resumeAttempt } else { 1 }
+      $cycleStarted = [DateTime]::UtcNow
+      Write-Record @{event='cycle_start';index=$index;attempt=$attempt;started_utc=$cycleStarted.ToString('o');utc=$cycleStarted.ToString('o')}
+      Write-Checkpoint 'running' $index
+      $stdout = Join-Path $root ("cycle-{0:D4}-attempt-{1}.out.log" -f $index,$attempt)
+      $stderr = Join-Path $root ("cycle-{0:D4}-attempt-{1}.err.log" -f $index,$attempt)
+      $proc = Start-Process -FilePath $node -ArgumentList @("$repo\scripts\run_omega_acc.mjs") -WorkingDirectory $repo -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+      $memoryInterrupted = $false
+      $drillInterrupted = $false
+      while ($true) {
+        Start-Sleep -Seconds 20
+        $proc.Refresh()
+        if ($proc.HasExited) { break }
+        $duringMB = Get-FreeMemoryMB
+        Write-Record @{event='heartbeat';index=$index;attempt=$attempt;stage='running';utc=[DateTime]::UtcNow.ToString('o');free_memory_mb=$duringMB;active_work_seconds=[math]::Round($activeWorkSeconds,1)}
+        if ($InterruptAtCycle -eq $index -and ([DateTime]::UtcNow - $cycleStarted).TotalSeconds -ge $InterruptAfterSeconds) {
+          Write-Record @{event='cycle_interrupted';index=$index;attempt=$attempt;reason='operator_recovery_drill';utc=[DateTime]::UtcNow.ToString('o');partial_artifacts_preserved=$true}
+          & "$env:SystemRoot\System32\taskkill.exe" /PID $proc.Id /T /F 2>&1 | Out-Null
+          Stop-OwnedCarla
+          $drillInterrupted = $true
+          break
+        }
+        if ($duringMB -lt $MinFreeMemoryMB) {
+          Write-Record @{event='cycle_interrupted';index=$index;attempt=$attempt;reason='memory_floor_reached';free_memory_mb=$duringMB;utc=[DateTime]::UtcNow.ToString('o');partial_artifacts_preserved=$true}
+          & "$env:SystemRoot\System32\taskkill.exe" /PID $proc.Id /T /F 2>&1 | Out-Null
+          Stop-OwnedCarla
+          $memoryInterrupted = $true
+          break
+        }
+      }
+      $proc.Refresh()
+      $latest = Get-ChildItem -LiteralPath $runs -Directory -Filter 'acc-cutin-*' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+      $accept = 'missing'; $complete = $false; $runDir = $null
+      if ($latest) {
+        $runDir = $latest.FullName
+        $acceptFile = Join-Path $runDir 'acceptance.json'
+        if (Test-Path $acceptFile) { $accept = (Get-Content -LiteralPath $acceptFile -Raw | ConvertFrom-Json).status }
+        $complete = (Test-Path (Join-Path $runDir 'requirements-validation.json')) -and (Test-Path (Join-Path $runDir 'security\security-review.json')) -and (Test-Path (Join-Path $runDir 'artifact-manifest.json'))
+      }
+      $ended = [DateTime]::UtcNow; $duration = ($ended-$cycleStarted).TotalSeconds
+      if (-not $memoryInterrupted -and -not $drillInterrupted -and $proc.ExitCode -eq 0 -and $accept -eq 'passed' -and $complete) { $activeWorkSeconds += $duration }
+      $freeMB = Get-FreeMemoryMB
+      $status = if ($memoryInterrupted -or $drillInterrupted) { 'interrupted' } elseif ($proc.ExitCode -eq 0 -and $accept -eq 'passed' -and $complete) { 'passed' } else { 'failed' }
+      $record = @{event='cycle';index=$index;attempt=$attempt;started_utc=$cycleStarted.ToString('o');ended_utc=$ended.ToString('o');duration_seconds=[math]::Round($duration,1);exit_code=$proc.ExitCode;status=$status;acceptance=$accept;complete_evidence=$complete;free_memory_mb=$freeMB;run_dir=$runDir}
+      Write-Record $record
+      $cycle = $index; $pendingIndex = $null; $resumeAttempt = 1; $lastRunDir = $runDir; $windowCount++
+      Write-Checkpoint 'running'
+      if ($status -eq 'interrupted') {
+        $cycle = $index - 1; $pendingIndex = $index; $resumeAttempt = $attempt + 1
+        if ($drillInterrupted) { $overall='interrupted'; $exitCode=75; Write-Checkpoint $overall $pendingIndex; break }
+        Write-Checkpoint 'cooldown' $pendingIndex
+        if (-not (Wait-ForCooldown 'memory_floor_reached_during_cycle')) { $overall='paused_low_memory'; $exitCode=2; break }
+        Start-OwnedCarla
+        continue
+      }
+      if ($status -ne 'passed') {
+        $overall = 'failed'; $exitCode = 2
+        Write-Record @{event='stop';reason='cycle_failed';index=$index;utc=[DateTime]::UtcNow.ToString('o')}
+        break
+      }
+      if ($activeWorkSeconds -ge ($DurationHours*3600)) { $overall='completed'; break }
+      $memoryReason = $freeMB -lt $MinFreeMemoryMB
+      if ($windowCount -ge $PauseEveryCycles -or $memoryReason) {
+        Stop-OwnedCarla
+        $reason = if ($memoryReason) { 'memory_floor_reached' } else { 'scheduled_cooldown' }
+        $windowCount = 0
+        if (-not (Wait-ForCooldown $reason)) { $overall='paused_low_memory'; $exitCode=2; break }
+        Start-OwnedCarla
+      }
+      Write-Record @{event='heartbeat';cycle=$cycle;stage='running';utc=[DateTime]::UtcNow.ToString('o');active_work_seconds=[math]::Round($activeWorkSeconds,1);target_work_seconds=($DurationHours*3600);free_memory_mb=(Get-FreeMemoryMB)}
+      Start-Sleep -Seconds 5
+    }
+  }
+} catch {
+  $overall = 'interrupted'
+  $exitCode = 2
+  Write-Record @{event='exception';utc=[DateTime]::UtcNow.ToString('o');message=$_.Exception.Message;pending_cycle=$pendingIndex;last_completed_cycle=$cycle}
+  Write-Checkpoint 'interrupted' $pendingIndex
+} finally {
+  Stop-OwnedCarla
+  Write-Checkpoint $overall $pendingIndex
+  $endUtc = [DateTime]::UtcNow.ToString('o')
+  $result = @{session=$session;status=$overall;cycles=$cycle;started_utc=$startedUtc;ended_utc=$endUtc;duration_hours=$DurationHours;active_work_seconds=[math]::Round($activeWorkSeconds,1);active_work_hours=[math]::Round($activeWorkSeconds/3600,3);cooldown_minutes=$CooldownMinutes;min_free_memory_mb=$MinFreeMemoryMB;six_hour_work_requirement_met=($overall -eq 'completed' -and $activeWorkSeconds -ge 21600);resume_session=$root}
+  $result | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $root 'result.json') -Encoding UTF8
+  Write-Record @{event='finish';status=$overall;cycles=$cycle;active_work_seconds=[math]::Round($activeWorkSeconds,1);utc=$endUtc;resumable=($overall -ne 'completed')}
+  $reportPath = Join-Path $root 'morning-report.html'
+  try { & $python (Join-Path $repo 'scripts\build_morning_report.py') '--session-dir' $root | Out-File -LiteralPath (Join-Path $root 'morning-report-build.log') -Encoding UTF8 } catch { Write-Record @{event='morning_report_error';utc=[DateTime]::UtcNow.ToString('o');message=$_.Exception.Message} }
+  Write-Host "Session: $root"
+  Write-Host "Status: $overall; completed cycles: $cycle; active work: $([math]::Round($activeWorkSeconds/3600,2)) hours"
+  Write-Host "Morning report: $reportPath"
+}
+exit $exitCode
