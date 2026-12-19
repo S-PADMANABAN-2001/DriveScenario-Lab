@@ -29,6 +29,9 @@ jobs:
           python -m pip install --disable-pip-version-check coverage
           python -m coverage run --source=src,scripts -m unittest discover -s tests
           python -m coverage xml -o coverage.xml
+      - name: Check Node workflow syntax
+        run: |
+          for script in scripts/*.mjs; do node --check "$script"; done
       - name: Scan and wait for quality gate
         uses: SonarSource/sonarqube-scan-action@v7
         env:
