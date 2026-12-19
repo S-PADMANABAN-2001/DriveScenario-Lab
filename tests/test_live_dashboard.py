@@ -1,4 +1,5 @@
 import datetime
+import base64
 import http.client
 import importlib.util
 import json
@@ -133,11 +134,15 @@ class LiveDashboardTests(unittest.TestCase):
                     client.request("GET", "/frame/camera?condition=baseline")
                     camera = client.getresponse()
                     self.assertEqual(camera.status, 200)
-                    self.assertEqual(camera.read(), b"\x89PNG\r\n\x1a\npng-bytes")
+                    frame = json.loads(camera.read().decode('utf-8'))
+                    self.assertEqual(frame['type'], 'image/png')
+                    self.assertEqual(base64.b64decode(frame['data']), b"\x89PNG\r\n\x1a\npng-bytes")
                     client.request("GET", "/frame/lidar?condition=baseline")
                     lidar = client.getresponse()
                     self.assertEqual(lidar.status, 200)
-                    self.assertIn(b"<circle", lidar.read())
+                    frame = json.loads(lidar.read().decode('utf-8'))
+                    self.assertEqual(frame['type'], 'image/svg+xml')
+                    self.assertIn(b"<circle", base64.b64decode(frame['data']))
                     client.request("GET", "/frame/camera?condition=invalid")
                     self.assertEqual(client.getresponse().status, 400)
                     client.request("GET", "/not-found")

@@ -1,6 +1,7 @@
 """Low-overhead local viewer for live ACC evidence and soak events."""
 from __future__ import print_function
 import argparse
+import base64
 import csv
 import datetime
 import glob
@@ -37,7 +38,7 @@ const $=id=>document.getElementById(id);let lastStamp='';
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function draw(series){const c=$('chart'),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(10,r.width*d);c.height=Math.max(10,r.height*d);const x=c.getContext('2d');x.scale(d,d);let w=r.width,h=r.height,L=48,R=12,T=14,B=32,pw=w-L-R,ph=h-T-B;x.clearRect(0,0,w,h);x.font='12px Segoe UI';x.strokeStyle='#25394e';x.fillStyle='#8fa5bb';for(let i=0;i<=4;i++){let y=T+ph*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();x.fillText((40-10*i)+' m',5,y+4)}for(let i=0;i<=7;i++){let xx=L+pw*i/7;x.beginPath();x.moveTo(xx,T);x.lineTo(xx,T+ph);x.stroke();x.fillText((i*2)+'s',xx-8,T+ph+18)}[['baseline','#ffad5a'],['candidate','#45c9ec']].forEach(([name,col])=>{let a=series[name]||[];for(let k=0;k<2;k++){x.beginPath();x.strokeStyle=col;x.globalAlpha=k?.55:1;x.setLineDash(k?[5,5]:[]);let started=false;a.forEach(p=>{let t=Number(p.sim_time_s),v=Number(k?p.desired_gap_m:p.gap_m);if(!Number.isFinite(t)||!Number.isFinite(v))return;let xx=L+Math.min(14,Math.max(0,t))/14*pw,yy=T+ph-(Math.min(40,Math.max(0,v))/40)*ph;if(!started){x.moveTo(xx,yy);started=true}else x.lineTo(xx,yy)});x.stroke()}x.globalAlpha=1;x.setLineDash([])});x.fillStyle='#9db0c4';x.fillText('Simulation time',w/2-43,h-4)}
-function setImage(id,empty,url,has){$(id).hidden=!has;$(empty).hidden=has;if(has)$(id).src=url+'&v='+Date.now()}
+async function setImage(id,empty,url,has){$(id).hidden=!has;$(empty).hidden=has;if(has){try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Frame unavailable');const frame=await r.json();$(id).src='data:'+frame.type+';base64,'+frame.data}catch(e){$(id).hidden=true;$(empty).hidden=false}}}
 function paint(d){$('connection').textContent=d.connected?'● Live · '+d.stage:'● No active run';$('connection').style.color=d.connected?'#a5e36d':'#9db0c4';$('elapsed').textContent=fmt(d.elapsed_seconds);$('session').textContent=d.session||'Includes logged cooling and interruption time';$('cycles').textContent=d.passed_cycles;$('cycleLabel').textContent=d.failed_cycles+' failed · '+d.interruptions+' interruptions · '+fmt(d.active_seconds)+' cycle work';$('stage').textContent=d.stage||'Idle';$('scenario').textContent=d.current_run?'ACC slower-car cut-in · '+d.current_run:'Ready for CARLA';$('memory').textContent=d.free_memory_mb==null?'—':Math.round(d.free_memory_mb/1024*10)/10+' GB';$('acceptance').textContent=d.acceptance||'Waiting';$('acceptance').style.color=d.acceptance==='passed'?'#a5e36d':d.acceptance==='failed'?'#ff7171':'#edf4fb';$('acceptanceLabel').textContent=d.acceptance==='passed'?'Scenario and evidence checks passed':'Checks track the demo pipeline, not road safety';$('logName').textContent=d.session||'No active log';$('updated').textContent='Updated '+new Date().toLocaleTimeString();let alerts=[];if(d.interruptions)alerts.push(['warn',d.interruptions+' interruption(s) are logged; resume from the checkpoint']);if(d.stage==='cooldown')alerts.push(['good','CARLA is stopped for the scheduled cooling break']);if(d.stage==='paused_low_memory')alerts.push(['bad','Paused safely: free memory is below the configured floor']);if(d.stage==='interrupted')alerts.push(['warn','Run was interrupted; last checkpoint is preserved']);if(d.stage==='running')alerts.push(['good','Scenario pipeline is collecting evidence']);if(d.acceptance==='failed')alerts.push(['bad','Latest scenario acceptance failed; inspect the run log']);if(d.sensor_errors)alerts.push(['bad',d.sensor_errors+' sensor callback error(s)']);if(!alerts.length)alerts.push(['','No active alerts']);$('alerts').innerHTML=alerts.map(a=>'<span class="alert '+a[0]+'">'+esc(a[1])+'</span>').join('');draw(d.traces||{});[['baseline','Camera','camera','bc'],['baseline','LiDAR','lidar','bl'],['candidate','Camera','camera','cc'],['candidate','LiDAR','lidar','cl']].forEach(([condition,label,kind,count])=>{let n=(d.conditions[condition]||{})[kind+'_count']||0;$(count).textContent=n+' '+(kind==='camera'?'frames':'scans');let id=condition+(kind==='camera'?'Camera':'Lidar'),empty=count+'Empty';setImage(id,empty,'/'+(kind==='camera'?'frame/camera':'frame/lidar')+'?condition='+condition,n>0)});$('timeline').innerHTML=(d.events||[]).slice(-12).reverse().map(e=>'<div class="event"><time>'+esc(e.time||'')+'</time><span>'+esc(e.message||e.event||'event')+'</span><span class="tag">'+esc(e.status||'')+'</span></div>').join('')||'<div class="empty">The run log will appear here.</div>';$('morning').textContent=d.morning||'Waiting for run evidence.'}
 async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});const d=await r.json();paint(d);if(d.stage==='stale'){const a=document.createElement('span');a.className='alert bad';a.textContent='Supervisor heartbeat is stale. Check the terminal before resuming.';$('alerts').appendChild(a)}}catch(e){$('connection').textContent='Dashboard reconnecting…'}}refresh();setInterval(refresh,3000);window.addEventListener('resize',()=>refresh());
 </script></body></html>'''
@@ -245,7 +246,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'")
         self.end_headers()
 
     def do_GET(self):
@@ -267,9 +268,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return
             data = status_data()["conditions"].get(condition, {})
             response = image_response(data.get("camera_latest")) if parsed.path.endswith("camera") else lidar_response(data.get("lidar_latest"))
-            code, content_type, body = response
-            self.send_headers(code, content_type, len(body))
-            self.wfile.write(body)
+            code, _content_type, body = response
+            if code != 200:
+                self.send_error(404, "Frame not ready")
+                return
+            frame_type = "image/png" if parsed.path.endswith("camera") else "image/svg+xml"
+            payload = json.dumps({"type": frame_type, "data": base64.b64encode(body).decode("ascii")}).encode("utf-8")
+            self.send_headers(200, "application/json; charset=utf-8", len(payload))
+            self.wfile.write(payload)
             return
         else:
             self.send_error(404)
@@ -287,7 +293,8 @@ def main():
     print("ACC live dashboard on 127.0.0.1, port %d" % args.port)
     print("Local-only server; press Ctrl+C to stop.")
     try:
-        server.serve_forever(poll_interval=0.5)
+        # Loopback only; this viewer has no credentials or remote listener.
+        server.serve_forever(poll_interval=0.5)  # NOSONAR: local HTTP is intentional
     except KeyboardInterrupt:
         pass
     finally:
