@@ -110,7 +110,7 @@ if ($ResumeSession) {
     $terminal = @($sameIndex | Where-Object { $_.status -eq 'passed' -or $_.status -eq 'failed' })
     if (-not $terminal.Count) {
       $pendingIndex = [int]$candidate.index
-      $resumeAttempt = [int](($sameIndex | Measure-Object -Property attempt -Maximum).Maximum) + 1
+      $resumeAttempt = [int](($pendingStarts | Where-Object index -eq $pendingIndex | Measure-Object -Property attempt -Maximum).Maximum) + 1
       if (-not ($sameIndex | Where-Object { $_.status -eq 'interrupted' })) { Write-Record @{event='cycle_interrupted';index=$pendingIndex;previous_attempt=$candidate.attempt;observed_utc=[DateTime]::UtcNow.ToString('o');cause='Process ended before a complete cycle checkpoint; partial artifacts are preserved.'} }
       $cycle = $pendingIndex - 1
     }
@@ -159,18 +159,29 @@ try {
       }
       $index = if ($null -ne $pendingIndex) { [int]$pendingIndex } else { $cycle + 1 }
       $attempt = if ($null -ne $pendingIndex) { $resumeAttempt } else { 1 }
+      $pendingIndex = $index
       $cycleStarted = [DateTime]::UtcNow
       Write-Record @{event='cycle_start';index=$index;attempt=$attempt;started_utc=$cycleStarted.ToString('o');utc=$cycleStarted.ToString('o')}
       Write-Checkpoint 'running' $index
       $stdout = Join-Path $root ("cycle-{0:D4}-attempt-{1}.out.log" -f $index,$attempt)
       $stderr = Join-Path $root ("cycle-{0:D4}-attempt-{1}.err.log" -f $index,$attempt)
-      $proc = Start-Process -FilePath $node -ArgumentList @("$repo\scripts\run_omega_acc.mjs") -WorkingDirectory $repo -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+      $env:ACC_PORT = [string]$Port
+      $env:ACC_CHECKPOINT = Join-Path $root ("omega-{0:D4}.json" -f $index)
+      $nodeArgs = @("scripts/run_omega_acc.mjs")
+      $restoredRun = $null
+      if (Test-Path -LiteralPath $env:ACC_CHECKPOINT) {
+        $saved = Get-Content -LiteralPath $env:ACC_CHECKPOINT -Raw | ConvertFrom-Json
+        $nodeArgs += @('--resume',$env:ACC_CHECKPOINT)
+        if ($saved.checkpoint.completedNodeIds -contains 'stage_2_simulate') { $restoredRun = $saved.activeRun }
+        Write-Record @{event='omega_resume';index=$index;completed=$saved.checkpoint.completedNodeIds;utc=[DateTime]::UtcNow.ToString('o')}
+      }
+      $proc = Start-Process -FilePath $node -ArgumentList $nodeArgs -WorkingDirectory $repo -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
       # Keep the process handle open so Windows PowerShell retains ExitCode.
       $null = $proc.Handle
       $memoryInterrupted = $false
       $drillInterrupted = $false
       while ($true) {
-        Start-Sleep -Seconds 20
+        $null = $proc.WaitForExit(20000)
         $proc.Refresh()
         if ($proc.HasExited) { break }
         $duringMB = Get-FreeMemoryMB
@@ -192,7 +203,8 @@ try {
       }
       if (-not $proc.WaitForExit(10000)) { throw 'The cycle process did not stop within 10 seconds.' }
       $proc.Refresh()
-      $latest = Get-ChildItem -LiteralPath $runs -Directory -Filter 'acc-cutin-*' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+      $latest = Get-ChildItem -LiteralPath $runs -Directory -Filter 'acc-cutin-*' | Where-Object CreationTimeUtc -ge $cycleStarted | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+      if ($restoredRun) { $latest = Get-Item -LiteralPath $restoredRun }
       $accept = 'missing'; $complete = $false; $runDir = $null
       if ($latest) {
         $runDir = $latest.FullName

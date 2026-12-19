@@ -1,46 +1,27 @@
 # DriveScenario Lab
 
-**Create driving scenarios. Run vehicle systems. Review the evidence.**
+DriveScenario Lab runs adaptive cruise control regressions in CARLA. When a slower vehicle enters the lane, how does a longer following interval affect braking?
 
-DriveScenario Lab is a simulation-based workspace for evaluating driving systems and models. The product is intended to grow across ADAS functions, automated-driving policies, and eventually Vision-Language-Action (VLA) systems. The first implemented vertical slice is an ACC cut-in case in CARLA; VLA adapters and validation are future work, not part of the current demo.
+[Operator guide](docs/LIVE_RUN_GUIDE.md) | [Measurements](docs/POC_PIPELINE.md) | [Automatic repairs](docs/TOOL_SETUP.md) | [Readiness](docs/MILESTONES.md)
 
-## The first working case: ACC cut-in
+## Town03 cut-in comparison
 
-A slower vehicle moves into the ego car's lane. The project compares two project-authored ACC following-gap settings: a 1.2 s baseline and a 1.8 s candidate. It captures vehicle traces, CARLA RGB camera frames, LiDAR frames, and simulator ground truth, then builds an offline, plain-language report.
+| 1.2 s following interval | 1.8 s following interval |
+|---|---|
+| ![Baseline camera at brake request](reports/acc-current/report-assets/baseline-camera-brake.png) | ![Candidate camera at brake request](reports/acc-current/report-assets/candidate-camera-brake.png) |
+| ![Baseline LiDAR](reports/acc-current/report-assets/baseline-lidar-brake.svg) | ![Candidate LiDAR](reports/acc-current/report-assets/candidate-lidar-brake.svg) |
+| Brake request at 0.9 s | Brake request at 0.6 s |
+| Minimum positive gap 8.24 m | Minimum positive gap 10.96 m |
 
-The latest verified pair is `runs/acc-cutin-20261218T220918Z/`: the candidate requested braking at 0.6 s versus 0.9 s for the baseline, with a 10.960 m versus 8.242 m minimum positive measured gap. Each condition recorded 140 samples, 34 camera frames, and 170 LiDAR frames; no sensor callback errors occurred. Nine of nine scenario/pipeline checks passed. These are results from a CARLA proof of concept, not road testing or a production safety claim.
+The longer interval requested braking **0.30 seconds earlier** and increased the minimum measured gap by **2.72 metres** in [this recorded comparison](reports/acc-current/summary.md). Each image shows its controller's braking event. Simulator positions drive the controller. Camera and LiDAR recordings help reviewers inspect the result. These measurements do not establish road safety.
 
-Open the [ACC report](reports/acc-current/report.html). The yellow camera box is projected from CARLA simulator truth; it is not an object detector. See [scenario configuration](data/scenarios/acc_cutin_v1.json) and [requirements traceability](requirements/acc_traceability.json).
+## Run and review
 
-## Run the complete workflow
+1. Follow the [Windows setup and run instructions](docs/LIVE_RUN_GUIDE.md). Start the viewer and open [the local dashboard](http://127.0.0.1:8765).
+2. Launch the supervisor in a second terminal. It manages CARLA, schedules cooling breaks and checkpoints Omega steps.
+3. Read the morning report and inspect the raw evidence for failed attempts.
+4. Use the [quality workflow](docs/TOOL_SETUP.md) to triage Sonar findings. [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a real automatic repair.
 
-Start CARLA 0.9.11 if it is not already running, then run the Omega tool workflow:
+[Scenario settings](data/scenarios/acc_cutin_v1.json) · [Requirements](requirements/acc_traceability.json) · [Research](docs/REFERENCE_REGISTER.md) · [Source](src/) · [Operations](scripts/)
 
-```powershell
-G:\NightShift_H\tools\node-v22.23.5-win-x64\node.exe G:\NightShift_H\DriveScenario-Lab\scripts\run_omega_acc.mjs
-```
-
-Omega runs six deterministic tool roles in sequence: scenario and provenance, CARLA execution, evidence/report analysis, requirements traceability, bounded static security review, and artifact hashing. Workflow events and checkpoints are saved under `runs/omega-orchestrations/`. A checkpoint can be resumed with `--resume <checkpoint-file>`. These roles are script-driven and do not make LLM judgments.
-
-To run the six-hour soak after a short run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File G:\NightShift_H\DriveScenario-Lab\scripts\run_acc_6h.ps1 -DurationHours 6
-```
-
-The first soak attempt recorded four passing cycles; cycle five ended with a CARLA RPC timeout. A recovery run is active under `runs/acc-soak-20261218T230148Z/`; its log and final result determine whether the six-hour requirement passes. Do not claim a six-hour pass until `result.json` says `completed`.
-
-## Tirion and SonarQube Cloud
-
-Tirion is installed and signed in locally; `scripts/tirion.ps1` keeps its home/settings and Git tooling on G:. The workspace includes a bounded ACC review prompt under `prompts/`. A recorded Tirion-assisted code task and Omega-to-Tirion handoff are still pending.
-
-A SonarQube Cloud GitHub Actions workflow is connected to the public project. The first scan completed successfully and the workflow waits for the quality gate. Sonar findings still need to be triaged and addressed through the planned agent handoff. The token is stored as a GitHub Actions secret, not in this repo.
-
-## Hardware and storage
-
-- Repository, environments, caches, logs, and run artifacts: `G:\NightShift_H\DriveScenario-Lab` and `G:\NightShift_H`.
-- CARLA 0.9.11 and its supplied Python 3.7.9 environment remain at the user-provided F: paths.
-- The workflow is designed for 16 GB RAM and 4 GB GPU; no perception model or local LLM is required for the ACC slice.
-- This project does not claim ISO 26262/SOTIF compliance or vehicle safety validation.
-
-See [milestones](docs/MILESTONES.md) and [tool setup](docs/TOOL_SETUP.md) for the current implementation and remaining work.
+Full sensor captures, workflow logs and local tool results stay under runs/ outside version control.
