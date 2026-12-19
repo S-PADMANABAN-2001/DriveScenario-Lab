@@ -42,8 +42,9 @@ export function nightAgents(folder, scenario, repair) {
   return {
     async plan(findings,gate){
       const evidence=read('evidence.json');
-      const analyst=await decide('Analyst','Review ACC data and memory in MB. Decide whether to repeat the reference, explore a small speed variation, or pause for unreliable evidence. Empty history means initial calibration. '+JSON.stringify(evidence),['reference','explore','pause']);
-      const options=analyst.action==='explore'?['reference','slower','faster']:['reference','pause'];
+      const unreliable=evidence.free_mb<3000 || evidence.history.some(h=>!Array.isArray(h.metrics)||h.metrics.some(m=>m.sensor_error_count>0||m.sample_count<140));
+      const analyst=await decide('Analyst','The goal is a six-hour run. Stable evidence is a reason to continue. Choose reference or explore for valid data; pause only for unreliable evidence. Empty history means initial calibration. '+JSON.stringify(evidence),unreliable?['pause']:['reference','explore']);
+      const options=analyst.action==='explore'?['slower','faster']:['reference'];
       const planner=analyst.action==='pause'?analyst:await decide('Planner','Select next lead speed for a paired cut-in. Reference 15, slower 14, faster 16 km/h. Use reference for initial calibration. '+JSON.stringify({analyst,evidence}),options);
       if(planner.action==='pause')throw Error('Agent requested operator review');
       const config=JSON.parse(fs.readFileSync(scenario,'utf8').replace(/^\uFEFF/,''));
