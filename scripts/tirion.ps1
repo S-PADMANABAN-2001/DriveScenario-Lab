@@ -11,8 +11,15 @@ $gitCmd = Join-Path $nhRoot 'tools\mingit-2.56.1\cmd'
 $env:PATH = "$gitCmd;$env:PATH"
 Push-Location $projectRoot
 try {
+    # PowerShell 5.1 promotes native stderr to NativeCommandError under Stop.
+    # Tirion emits its session handle on stderr; Continue lets it finish while
+    # preserving the actual native exit code for callers.
+    $savedErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & (Join-Path $nhRoot 'tools\tirion\tirion.exe') @args
-    exit $LASTEXITCODE
+    $exitCode = $LASTEXITCODE
+    $ErrorActionPreference = $savedErrorActionPreference
+    exit $exitCode
 }
 finally {
     Pop-Location
