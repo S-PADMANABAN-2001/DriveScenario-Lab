@@ -12,7 +12,7 @@ from scripts import live_dashboard as dashboard
 class EvidencePathTests(unittest.TestCase):
     def test_child_directory_rejects_untrusted_names(self):
         with tempfile.TemporaryDirectory() as root:
-            self.assertEqual(paths.child_directory(root, 'acc-soak-123', 'acc-soak-'), os.path.realpath(os.path.join(root, 'acc-soak-123')))
+            self.assertEqual(os.path.normcase(paths.child_directory(root, 'acc-soak-123', 'acc-soak-')), os.path.normcase(os.path.realpath(os.path.join(root, 'acc-soak-123'))))
             for name in (None, '../acc-soak-x', 'acc-soak-../x', 'acc-soak-x\\y', 'acc-soak-ä'):
                 with self.assertRaises(ValueError):
                     paths.child_directory(root, name, 'acc-soak-')
@@ -66,6 +66,16 @@ class EvidencePathTests(unittest.TestCase):
                 f.write('{"event":"cycle","status":"passed","run_dir":"../../private.json"}\n')
             result = report.build(session)
             self.assertIsNone(result['latest_complete_run'])
+
+    def test_stale_heartbeat_is_not_reported_as_live(self):
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(dashboard, 'RUNS', root):
+            session = os.path.join(root, 'acc-soak-test')
+            os.makedirs(session)
+            with open(os.path.join(session, 'soak.jsonl'), 'w') as f:
+                f.write('{"event":"cycle_start","utc":"2020-01-01T00:00:00Z"}\n')
+            data = dashboard.status_data()
+            self.assertEqual(data['stage'], 'stale')
+            self.assertFalse(data['connected'])
 
     def test_report_command_resolves_only_project_sessions(self):
         with tempfile.TemporaryDirectory() as root:
