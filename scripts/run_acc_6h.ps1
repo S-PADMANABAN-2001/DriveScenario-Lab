@@ -120,7 +120,20 @@ function Invoke-NightAgents {
     @{history=$history;free_mb=(Get-FreeMemoryMB)} | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $block 'evidence.json') -Encoding UTF8
     Write-Record @{event='agent';stage='agents';utc=[DateTime]::UtcNow.ToString('o');message='Omega collecting Sonar findings and ACC evidence'}
     $qualityMode = if ($VerifyOnly) { '--verify-agents' } else { '--repair' }
-    & $node (Join-Path $repo 'scripts\run_omega_quality.mjs') --project S-PADMANABAN-2001_DriveScenario-Lab $qualityMode | Tee-Object -FilePath (Join-Path $block 'agents.log') | Out-Host
+    $llm = 'G:\NightShift_H\tools\local-llm'
+    if (Get-NetTCPConnection -LocalPort 9931 -State Listen -ErrorAction SilentlyContinue) { throw 'Local inference port 9931 is already in use.' }
+    $server = Start-Process -FilePath "$llm\runtime\llama-server.exe" -ArgumentList @('-m',"$llm\models\qwen2.5-1.5b-instruct-q4_k_m.gguf",'--host','127.0.0.1','--port','9931','-ngl','0','-t','2','-c','16384','-np','1','--jinja') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $block 'llm.out.log') -RedirectStandardError (Join-Path $block 'llm.err.log')
+    try {
+      $ready = $false
+      for ($i=0; $i -lt 90; $i++) {
+        if ($server.HasExited) { throw 'Local inference server exited' }
+        try { $null=Invoke-RestMethod 'http://127.0.0.1:9931/health' -TimeoutSec 2; $ready=$true; break } catch { Start-Sleep 1 }
+      }
+      if (!$ready) { throw 'Local inference server did not become ready' }
+      & $node (Join-Path $repo 'scripts\run_omega_quality.mjs') --project S-PADMANABAN-2001_DriveScenario-Lab $qualityMode | Tee-Object -FilePath (Join-Path $block 'agents.log') | Out-Host
+      $agentExit = $LASTEXITCODE
+    } finally { if (!$server.HasExited) { Stop-Process -Id $server.Id } }
+    $global:LASTEXITCODE = $agentExit
     if ($LASTEXITCODE -ne 0 -or !(Test-Path $env:ACC_SCENARIO)) { throw "Agent workflow stopped. Inspect $block" }
     Copy-Item (Join-Path $block 'gate-decision.json') $done
   }

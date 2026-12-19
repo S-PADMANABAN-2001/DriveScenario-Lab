@@ -30,7 +30,17 @@ async function sonar(endpoint, params) {
   const url = new URL(`https://sonarcloud.io/api/${endpoint}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
   if (pr) url.searchParams.set('pullRequest', pr);
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+  let response;
+  for (let attempt=0; attempt<4; attempt++) {
+    try {
+      response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+      if (response.status !== 429 && response.status < 500) break;
+      if (attempt === 3) break;
+    } catch (error) {
+      if (attempt === 3) throw new Error(`Sonar connection failed: ${error.cause?.message || error.message}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000 * 2**attempt));
+  }
   if (!response.ok) throw new Error(`Sonar ${endpoint} returned HTTP ${response.status}`);
   return response.json();
 }
