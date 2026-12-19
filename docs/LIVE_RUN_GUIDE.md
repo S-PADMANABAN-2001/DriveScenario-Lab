@@ -28,7 +28,15 @@ For fresh qualification evidence omit the resume argument and keep the complete 
 
 If available RAM falls below the floor, the supervisor stops the active work and CARLA, preserves partial artifacts, and waits for memory to recover. If it does not recover, it exits with `paused_low_memory`. Close other applications or allow the machine to cool, then run the same command using the printed session directory. An interrupted cycle resumes from its last saved Omega step when available; completed cycles are kept. A failed acceptance check stops the run for inspection. A hard system hang can prevent a final log entry; on restart the supervisor records the incomplete cycle from the last logged start. Memory monitoring cannot guarantee protection from GPU, temperature or OS failures.
 
-## Optional recovery demonstration
+## Demonstrate recovery without launching CARLA
+
+~~~powershell
+powershell.exe -NoProfile -File .\scripts\recovery_drill.ps1 -Run acc-cutin-20261219T010408Z
+~~~
+
+Supply an existing recorded run name. The command copies its raw inputs, stops the Omega process after step 3, and starts a new process with the saved checkpoint. Inspect recovery.json and the two workflow logs in the printed directory. The recorded drill resumed requirements, security and packaging. The simulator was offline.
+
+## Live interruption drill
 
 To deliberately stop a separate run during its second cycle, use:
 

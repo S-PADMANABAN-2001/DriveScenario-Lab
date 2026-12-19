@@ -12,13 +12,13 @@ const env = {SystemRoot:'C:/Windows', USERPROFILE:process.env.USERPROFILE,
 const requireState = (ok, reason) => { if (!ok) throw Error(reason); };
 
 export function repairJob({root,out,save,sonar}) {
-  const git = (...args) => execFileSync(gitExe,args,{cwd:root,encoding:'utf8',windowsHide:true}).trim();
+  const git = (...args) => execFileSync(gitExe,args,{cwd:root,env,encoding:'utf8',windowsHide:true}).trim();
   let token, patch, base, file, issue;
   async function github(route,method='GET',body) {
     if (!token) {
       token=process.env.GH_TOKEN;
       if (!token) {
-        const result=execFileSync(gitExe,['credential','fill'],{cwd:root,encoding:'utf8',
+        const result=execFileSync(gitExe,['credential','fill'],{cwd:root,env,encoding:'utf8',
           input:'protocol=https\nhost=github.com\n\n',windowsHide:true,stdio:['pipe','pipe','ignore']});
         token=result.match(/^password=(.+)$/m)?.[1];
       }

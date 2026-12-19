@@ -19,7 +19,14 @@ function call(exe,args,opts={}){const r=spawnSync(exe,args,{cwd:ROOT,encoding:'u
 function scanTree(dir,base=dir,out=[]){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,ent.name);if(ent.isDirectory()){if(['node_modules','.git','.venv','runs'].includes(ent.name))continue;scanTree(p,base,out);}else if(/\.(py|ps1|mjs|js|json)$/.test(ent.name))out.push(p);}return out;}
 const stages={
  scenario:()=>{const cfg=JSON.parse(fs.readFileSync(path.join(ROOT,'data/scenarios/acc_cutin_v1.json'),'utf8').replace(/^\uFEFF/,''));if(cfg.simulator.version!=='0.9.11'||cfg.scenario.candidate_time_gap_s<=cfg.scenario.baseline_time_gap_s)throw new Error('Scenario config invalid');activeRun=latestRun();return {role:'Scenario & provenance agent',scenario_id:cfg.id,source:cfg.source.url,parameters_valid:true,existing_sensor_run:activeRun};},
- simulate:()=>{call(PY,[path.join(ROOT,'src/run_carla_acc.py'),'--out',runRoot,'--port',process.env.ACC_PORT||'2000']);activeRun=latestRun();return {role:'CARLA execution agent',run_dir:activeRun,acceptance:JSON.parse(fs.readFileSync(path.join(activeRun,'acceptance.json'),'utf8')).status};},
+ simulate:()=>{
+ if(process.argv.includes('--recorded')){
+   const replay=path.join(runRoot,'acc-cutin-recorded');
+   if(!fs.existsSync(path.join(replay,'comparison.json')))throw Error('Missing recorded run');
+   activeRun=replay;
+   return {role:'Recorded evidence import',run_dir:activeRun,source:'offline recovery drill'};
+ }
+ call(PY,[path.join(ROOT,'src/run_carla_acc.py'),'--out',runRoot,'--port',process.env.ACC_PORT||'2000']);activeRun=latestRun();return {role:'CARLA execution agent',run_dir:activeRun,acceptance:JSON.parse(fs.readFileSync(path.join(activeRun,'acceptance.json'),'utf8')).status};},
  report:()=>{if(!activeRun)activeRun=latestRun();call(PY,[path.join(ROOT,'src/build_acc_report.py'),'--run-dir',activeRun]);return {role:'Evidence & analysis agent',run_dir:activeRun,report:path.join(activeRun,'report.html'),camera_frames:JSON.parse(fs.readFileSync(path.join(activeRun,'baseline/metrics.json'),'utf8')).camera_frames,lidar_frames:JSON.parse(fs.readFileSync(path.join(activeRun,'baseline/metrics.json'),'utf8')).lidar_frames};},
  requirements:()=>{if(!activeRun)activeRun=latestRun();call('G:/NightShift_H/tools/node-v22.23.5-win-x64/node.exe',[path.join(ROOT,'scripts/validate_acc_requirements.mjs'),activeRun]);const result=JSON.parse(fs.readFileSync(path.join(activeRun,'requirements-validation.json'),'utf8'));return {role:'Requirements traceability agent',result:path.join(activeRun,'requirements-validation.json'),status:result.status,passed:result.items.filter(x=>x.status==='passed'||x.status==='evidence_present').length,total:result.items.length};},
  security:()=>{if(!activeRun)activeRun=latestRun();const findings=[];for(const f of scanTree(ROOT)){const text=fs.readFileSync(f,'utf8');if(/\b(eval\s*\(|exec\s*\(|child_process\.exec\s*\(|shell\s*:\s*true)/i.test(text))findings.push({file:path.relative(ROOT,f),severity:'review',rule:'dynamic execution or shell invocation'});if(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|(?:api[_-]?key|secret|token)\s*[:=]\s*['"][A-Za-z0-9_\-]{24,}/i.test(text))findings.push({file:path.relative(ROOT,f),severity:'high',rule:'possible hardcoded credential'});}const git='G:/NightShift_H/tools/mingit-2.56.1/cmd/git.exe';const diff=spawnSync(git,['-C',ROOT,'diff','--check'],{encoding:'utf8',windowsHide:true});const result={checked_utc:utc(),scope:'Local static heuristic plus git diff whitespace check; not a penetration test or full dependency audit.',findings,diff_check_exit:diff.status,tracked_secret_files:spawnSync(git,['-C',ROOT,'ls-files','.env','.env.*'],{encoding:'utf8',windowsHide:true}).stdout.trim()};fs.mkdirSync(path.join(activeRun,'security'),{recursive:true});fs.writeFileSync(path.join(activeRun,'security/security-review.json'),JSON.stringify(result,null,2));if(findings.some(x=>x.severity==='high')||diff.status!==0)throw new Error('Security review gate failed; inspect security/security-review.json');return {role:'Security review agent',result:path.join(activeRun,'security/security-review.json'),findings:findings.length};},
@@ -33,6 +40,10 @@ const app=createOmega({tools});
 const onEvent=event=>{records.push({at:utc(),kind:event.kind,nodeId:event.nodeId||null});fs.appendFileSync(eventPath,JSON.stringify({at:utc(),kind:event.kind,nodeId:event.nodeId||null})+'\n');if(event.checkpoint){
   fs.writeFileSync(checkpointPath+'.tmp',JSON.stringify({checkpoint:event.checkpoint,activeRun,updated_utc:utc()},null,2));
   fs.renameSync(checkpointPath+'.tmp',checkpointPath);
+  if(process.argv.includes('--stop-after-report') && event.checkpoint.completedNodeIds?.includes('stage_3_report')){
+    console.log('Recovery checkpoint: '+checkpointPath);
+    process.exit(75);
+  }
 }};
 const resumeArg=process.argv.indexOf('--resume');
 let result;

@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "resumed_steps": [
+    "stage_4_requirements",
+    "stage_5_security",
+    "stage_6_package",
+    "final"
+  ],
+  "source": "acc-cutin-20261219T010408Z",
+  "mode": "offline"
+}
