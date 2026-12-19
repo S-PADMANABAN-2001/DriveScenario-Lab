@@ -146,11 +146,13 @@ if ($ResumeSession) {
   if ($pendingStarts.Count) {
     $candidate = $pendingStarts[0]
     $sameIndex = @($cycles | Where-Object { $_.index -eq $candidate.index })
-    $terminal = @($sameIndex | Where-Object { $_.status -eq 'passed' -or $_.status -eq 'failed' })
+    $terminal = @($sameIndex | Where-Object { $_.status -eq 'passed' })
     if (-not $terminal.Count) {
       $pendingIndex = [int]$candidate.index
       $resumeAttempt = [int](($pendingStarts | Where-Object index -eq $pendingIndex | Measure-Object -Property attempt -Maximum).Maximum) + 1
-      if (-not ($sameIndex | Where-Object { $_.status -eq 'interrupted' })) { Write-Record @{event='cycle_interrupted';index=$pendingIndex;previous_attempt=$candidate.attempt;observed_utc=[DateTime]::UtcNow.ToString('o');cause='Process ended before a complete cycle checkpoint; partial artifacts are preserved.'} }
+      if ($sameIndex | Where-Object { $_.status -eq 'failed' }) {
+        Write-Record @{event='retry';index=$pendingIndex;attempt=$resumeAttempt;utc=[DateTime]::UtcNow.ToString('o');message='Retrying failed cycle with preserved logs'}
+      } elseif (-not ($sameIndex | Where-Object { $_.status -eq 'interrupted' })) { Write-Record @{event='cycle_interrupted';index=$pendingIndex;previous_attempt=$candidate.attempt;observed_utc=[DateTime]::UtcNow.ToString('o');cause='Process ended before a complete cycle checkpoint; partial artifacts are preserved.'} }
       $cycle = $pendingIndex - 1
     }
   }
@@ -213,6 +215,14 @@ try {
       $stderr = Join-Path $root ("cycle-{0:D4}-attempt-{1}.err.log" -f $index,$attempt)
       $env:ACC_PORT = [string]$Port
       $env:ACC_CHECKPOINT = Join-Path $root ("omega-{0:D4}.json" -f $index)
+      if (Test-Path -LiteralPath $env:ACC_CHECKPOINT) {
+        $priorOmega = Get-Content -LiteralPath $env:ACC_CHECKPOINT -Raw | ConvertFrom-Json
+        if ($priorOmega.checkpoint.phase -eq 'failed' -and $priorOmega.checkpoint.completedNodeIds -notcontains 'stage_2_simulate') {
+          $archivePath = $env:ACC_CHECKPOINT + '.failed-' + [guid]::NewGuid().ToString('N')
+          Move-Item -LiteralPath $env:ACC_CHECKPOINT -Destination $archivePath
+          Write-Record @{event='retry_simulation';index=$index;utc=[DateTime]::UtcNow.ToString('o');archive=$archivePath}
+        }
+      }
       $nodeArgs = @("scripts/run_omega_acc.mjs")
       $restoredRun = $null
       if (Test-Path -LiteralPath $env:ACC_CHECKPOINT) {
@@ -275,6 +285,7 @@ try {
         continue
       }
       if ($status -ne 'passed') {
+        $cycle = $index - 1; $pendingIndex = $index
         $overall = 'failed'; $exitCode = 2
         Write-Record @{event='stop';reason='cycle_failed';index=$index;utc=[DateTime]::UtcNow.ToString('o')}
         break
