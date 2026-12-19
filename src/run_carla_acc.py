@@ -8,17 +8,17 @@ import hashlib
 import json
 import math
 import os
-import threading
 import random
 import time
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 
 import carla
+from sensor_lifecycle import SensorCapture, cleanup_sensor_capture, save_sensor_data
 
 
-ROOT = r"G:\NightShift_H\DriveScenario-Lab"
-DEFAULT_OUT = os.path.join(ROOT, "runs")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_OUT = os.environ.get("DRIVE_SCENARIO_RUNS_ROOT", os.path.join(ROOT, "runs"))
 DT = 0.1
 DURATION = 14.0
 SENSOR_TICK = 0.5
@@ -42,14 +42,6 @@ SCENARIO_CONFIG = {}
 def speed(actor):
     v = actor.get_velocity()
     return math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
-
-
-def xyz(loc):
-    return {"x": round(loc.x, 3), "y": round(loc.y, 3), "z": round(loc.z, 3)}
-
-
-def matrix_list(values):
-    return [[round(float(v), 8) for v in row] for row in values]
 
 
 def choose_lanes(world):
@@ -106,8 +98,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
     status = "failed"
     events = []
     sensor_lock = threading.Lock()
-    sensor_counts = {"camera_front": 0, "lidar_roof": 0}
-    sensor_errors = []
+    sensor_capture = None
     sensors_root = os.path.join(out_dir, "sensors")
     os.makedirs(os.path.join(sensors_root, "camera_front"), exist_ok=True)
     os.makedirs(os.path.join(sensors_root, "lidar_roof"), exist_ok=True)
@@ -154,34 +145,11 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         actors.append(lidar)
 
         def save_sensor(sensor_name, data):
-            try:
-                suffix = ".png" if sensor_name == "camera_front" else ".bin"
-                rel = os.path.join("sensors", sensor_name, "frame_%06d%s" % (data.frame, suffix)).replace("\\", "/")
-                destination = os.path.join(out_dir, rel.replace("/", os.sep))
-                if sensor_name == "camera_front":
-                    data.save_to_disk(destination)
-                    # Save simulator-truth geometry so a report overlay can be clearly labeled as ground truth.
-                    world_to_sensor = matrix_list(camera.get_transform().get_inverse_matrix())
-                    vertices = lead.bounding_box.get_world_vertices(lead.get_transform())
-                    corners = [xyz(v) for v in vertices]
-                    extra = {"world_to_sensor": world_to_sensor, "target_bbox_world_vertices": corners}
-                    byte_count = len(data.raw_data)
-                else:
-                    with open(destination, "wb") as lidar_file:
-                        lidar_file.write(data.raw_data)
-                    extra = {"point_count": len(data.raw_data) // 16, "point_format": "little-endian float32 x,y,z,intensity"}
-                    byte_count = len(data.raw_data)
-                record = {"sensor": sensor_name, "frame": int(data.frame), "timestamp_s": round(float(data.timestamp), 4), "file": rel, "byte_count": byte_count}
-                record.update(extra)
-                with sensor_lock:
-                    manifest_file.write(json.dumps(record, sort_keys=True) + "\n")
-                    sensor_counts[sensor_name] += 1
-            except Exception as exc:
-                with sensor_lock:
-                    sensor_errors.append("%s frame %s: %s" % (sensor_name, getattr(data, "frame", "?"), exc))
+            with sensor_lock:
+                save_sensor_data(sensor_name, data, out_dir, manifest_file, camera, lead)
 
-        camera.listen(lambda data: save_sensor("camera_front", data))
-        lidar.listen(lambda data: save_sensor("lidar_roof", data))
+        sensor_capture = SensorCapture((("camera_front", camera), ("lidar_roof", lidar)), save_sensor)
+        sensor_capture.start()
         for _ in range(WARMUP):
             ego.apply_control(carla.VehicleControl(throttle=1.0, gear=1, manual_gear_shift=True))
             world.tick()
@@ -191,6 +159,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         with open(samples_path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
+            f.flush()
             for frame in range(int(DURATION / DT)):
                 t = frame * DT
                 carla_frame = world.get_snapshot().frame + 1
@@ -258,6 +227,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
                 if event and (not events or events[-1]["name"] != event):
                     events.append({"sim_time_s": round(t, 3), "name": event, "gap_m": round(gap, 3), "desired_gap_m": round(desired_gap, 3)})
                 writer.writerow({"carla_frame": carla_frame, "sim_time_s": round(t, 3), "ego_x": round(ego_loc.x, 3), "ego_y": round(ego_loc.y, 3), "lead_x": round(lead_loc.x, 3), "lead_y": round(lead_loc.y, 3), "in_lane": int(in_lane), "gap_m": round(gap, 3), "ego_speed_mps": round(ego_v, 3), "lead_speed_mps": round(lead_speed, 3), "relative_speed_mps": round(rel_speed, 3), "headway_s": "" if headway is None else round(headway, 3), "desired_gap_m": round(desired_gap, 3), "throttle": round(throttle, 3), "brake": round(brake, 3), "event": event})
+                f.flush()  # Make the latest trace visible to the local dashboard.
                 world.tick()
         status = "completed"
         # Metrics computed solely from saved raw CARLA trace.
@@ -270,9 +240,16 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         ego_displacement = math.sqrt((float(last["ego_x"]) - float(first["ego_x"])) ** 2 + (float(last["ego_y"]) - float(first["ego_y"])) ** 2)
         deadline = time.time() + 8.0
         expected_sensor_frames = int(DURATION / SENSOR_TICK)
-        while time.time() < deadline and min(sensor_counts.values()) < max(4, expected_sensor_frames // 2):
+        while time.time() < deadline:
+            enough_frames = min(sensor_capture.snapshot()[0].values()) >= max(4, expected_sensor_frames // 2)
+            if enough_frames:
+                break
             time.sleep(0.05)
-        metrics = {"source": "derived from samples.csv", "sample_count": len(rows), "in_lane_samples": len(occupied), "ego_displacement_m": round(ego_displacement, 3), "camera_frames": sensor_counts["camera_front"], "lidar_frames": sensor_counts["lidar_roof"], "sensor_error_count": len(sensor_errors), "min_positive_gap_m": min_gap, "min_time_headway_s": min_headway, "max_brake_command_0_1": max_brake, "first_brake_event_s": events[0]["sim_time_s"] if events else None}
+        sensor_capture.stop_and_drain(10.0)
+        final_counts, final_errors = sensor_capture.snapshot()
+        with sensor_lock:
+            manifest_file.flush()
+        metrics = {"source": "derived from samples.csv", "sample_count": len(rows), "in_lane_samples": len(occupied), "ego_displacement_m": round(ego_displacement, 3), "camera_frames": final_counts["camera_front"], "lidar_frames": final_counts["lidar_roof"], "sensor_error_count": len(final_errors), "min_positive_gap_m": min_gap, "min_time_headway_s": min_headway, "max_brake_command_0_1": max_brake, "first_brake_event_s": events[0]["sim_time_s"] if events else None}
         with open(os.path.join(out_dir, "metrics.json"), "w") as f:
             json.dump(metrics, f, indent=2)
         with open(os.path.join(out_dir, "events.json"), "w") as f:
@@ -280,25 +257,12 @@ def run_one(client, map_name, gap_s, out_dir, seed):
         cfg = {"scenario_id": SCENARIO_CONFIG.get("id"), "source": SCENARIO_CONFIG.get("source"), "scenario": "same-direction adjacent-lane cut-in", "control": "longitudinal ego uses CARLA physics; target trajectory is kinematic CARLA actor ground truth", "candidate_time_gap_s": gap_s, "standstill_gap_m": STANDSTILL_M, "ego_speed_target_kmh": EGO_TARGET_KMH, "lead_speed_kmh": LEAD_TARGET_KMH, "cut_in_start_s": CUT_IN_AT, "cut_in_duration_s": CUT_IN_DURATION, "fixed_delta_s": DT, "duration_s": DURATION, "random_seed": seed, "sensor_capture": {"camera_front": {"type": "sensor.camera.rgb", "width": CAMERA_WIDTH, "height": CAMERA_HEIGHT, "fov_deg": CAMERA_FOV, "sensor_tick_s": SENSOR_TICK}, "lidar_roof": {"type": "sensor.lidar.ray_cast", "channels": LIDAR_CHANNELS, "range_m": LIDAR_RANGE, "points_per_second": LIDAR_POINTS_PER_SECOND, "sensor_tick_s": SENSOR_TICK}}, "assessment": "POC parameters only; not OEM or regulatory limits"}
         with open(os.path.join(out_dir, "scenario.json"), "w") as f:
             json.dump(cfg, f, indent=2)
-        meta = {"status": status, "started_utc": datetime.utcnow().isoformat() + "Z", "map": map_name, "carla_server_version": str(client.get_server_version()), "carla_client_version": str(client.get_client_version()), "python": "3.7.9", "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors", "route_adjacent_side": side, "elapsed_wall_s": round(time.time() - started, 2), "sensor_errors": list(sensor_errors), "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"}
+        meta = {"status": status, "started_utc": datetime.now(timezone.utc).isoformat(), "map": map_name, "carla_server_version": str(client.get_server_version()), "carla_client_version": str(client.get_client_version()), "python": "3.7.9", "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors", "route_adjacent_side": side, "elapsed_wall_s": round(time.time() - started, 2), "sensor_errors": final_errors, "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"}
         with open(os.path.join(out_dir, "metadata.json"), "w") as f:
             json.dump(meta, f, indent=2)
         return {"dir": out_dir, "metrics": metrics, "events": events, "meta": meta}
     finally:
-        for actor in reversed(actors):
-            try:
-                actor.destroy()
-            except Exception:
-                pass
-        try:
-            manifest_file.close()
-        except Exception:
-            pass
-        try:
-            world.apply_settings(original)
-        except Exception:
-            with open(os.path.join(out_dir, "cleanup-error.log"), "w") as cleanup_file:
-                cleanup_file.write(traceback.format_exc())
+        cleanup_sensor_capture(sensor_capture, actors, manifest_file, world, original, out_dir)
 
 
 def main():
@@ -326,7 +290,7 @@ def main():
     CUT_IN_DURATION = float(case["cut_in_duration_s"])
     BASELINE_GAP = float(case["baseline_time_gap_s"]); CANDIDATE_GAP = float(case["candidate_time_gap_s"])
     a.seed = int(sim["seed"] if a.seed is None else a.seed)
-    run_id = datetime.utcnow().strftime("acc-cutin-%Y%m%dT%H%M%SZ")
+    run_id = datetime.now(timezone.utc).strftime("acc-cutin-%Y%m%dT%H%M%SZ")
     root = os.path.join(a.out, run_id)
     os.makedirs(root, exist_ok=True)
     log = open(os.path.join(root, "run.log"), "w", buffering=1)
