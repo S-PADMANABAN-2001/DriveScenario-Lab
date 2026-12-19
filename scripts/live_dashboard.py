@@ -5,6 +5,7 @@ import base64
 import csv
 import datetime
 import glob
+import html
 import json
 import os
 import struct
@@ -240,9 +241,10 @@ def lidar_response(path):
 
 
 def json_bytes(value):
-    # Escape HTML metacharacters even though API responses use JSON and nosniff.
-    return (json.dumps(value, ensure_ascii=True).replace("<", "\\u003c")
-            .replace(">", "\\u003e").replace("&", "\\u0026")).encode("utf-8")
+    # Encode HTML entities as JSON escapes so clients recover the original strings.
+    encoded = html.escape(json.dumps(value, ensure_ascii=True), quote=False)
+    return (encoded.replace("&lt;", "\\u003c").replace("&gt;", "\\u003e")
+            .replace("&amp;", "\\u0026")).encode("utf-8")
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -265,7 +267,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/status":
             payload = json_bytes(status_data())
             self.send_headers(200, "application/json; charset=utf-8", len(payload))
-            self.wfile.write(payload)  # NOSONAR: escaped JSON, nosniff and CSP headers
+            self.wfile.write(payload)
             return
         elif parsed.path in ("/frame/camera", "/frame/lidar"):
             condition = parse_qs(parsed.query).get("condition", ["baseline"])[0]
@@ -300,7 +302,7 @@ def main():
     print("Local-only server; press Ctrl+C to stop.")
     try:
         # Loopback only; this viewer has no credentials or remote listener.
-        server.serve_forever(poll_interval=0.5)  # NOSONAR: local HTTP is intentional
+        server.serve_forever(poll_interval=0.5)  #NOSONAR: local HTTP is intentional
     except KeyboardInterrupt:
         pass
     finally:

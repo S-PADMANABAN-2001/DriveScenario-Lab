@@ -53,3 +53,15 @@ Open the session folder under `G:\NightShift_H\DriveScenario-Lab\runs\acc-soak-*
 ```
 
 The reports describe simulator evidence only. Check `result.json` for `status: completed` and `six_hour_work_requirement_met: true` before claiming the target was met.
+
+## Sonar and Tirion review
+
+The optional Omega review workflow reads the public Sonar findings and gate for a PR, then asks the signed-in Tirion CLI to review up to five findings. It saves the handoff, workflow events and gate decision under `runs/quality-reviews/`. It is a review workflow: it does not edit, push or merge code. A fix must receive a fresh passing CI analysis before merging.
+
+From the worktree PowerShell window:
+
+```powershell
+& 'G:\NightShift_H\tools\node-v22.23.5-win-x64\node.exe' .\scripts\run_omega_quality.mjs --project S-PADMANABAN-2001_DriveScenario-Lab --pull-request 1 --collect-only
+```
+
+Remove `--collect-only` to request a Tirion review when findings exist. This uses your signed-in provider quota. Public project reads do not require a token. If authentication is needed, set `SONAR_TOKEN` in the terminal environment without placing it in files or command history.

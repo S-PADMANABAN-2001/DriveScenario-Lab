@@ -32,9 +32,9 @@ DriveScenario Lab is the broader product. ACC cut-in is the first completed impl
 
 - Omega successfully ran six checkpointed deterministic tool roles and resumed from a saved checkpoint after report generation.
 - A bounded local static credential/whitespace review runs in the pipeline. It is not a penetration test or complete dependency audit.
-- Tirion wrapper/settings and an ACC review prompt are prepared; ChatGPT sign-in is complete. **Pending:** a recorded Tirion-assisted code task and an Omega-to-Tirion handoff.
+- Tirion is signed in locally. Recorded ACC review and sensor fix results are stored under `runs/tirion-reviews/`; source changes are on the draft PR.
 - SonarQube Cloud public project is connected on the Free plan; GitHub variables and `SONAR_TOKEN` are configured. A GitHub Actions scan completed successfully with quality-gate waiting enabled. Next: preserve that gate while triaging and fixing findings.
-- Omega currently runs a checkpointed deterministic pipeline. Real issue-driven autonomous handoffs remain to be implemented; the existing role labels do not by themselves constitute LLM agents.
+- The ACC pipeline uses checkpointed deterministic tools. An optional Omega workflow collects Sonar findings and requests a bounded Tirion review, then records the gate decision. It does not apply fixes or merge. Autonomous code changes and a fresh gate for each change remain pending.
 
 ## M5 â€” Six-hour reliability run: incomplete
 
