@@ -40,6 +40,7 @@ function Get-RecoveryKind([string]$dir,$result) {
     if ($gpu.Count) { return 'driver' }
     return 'carla'
   }
+  if ($exception -and $exception.message -match 'Cannot create a file when that file already exists' -and $null -eq $exception.pending_cycle) { return 'checkpoint_io' }
   if ($exception -and $exception.message -match 'Sonar connection failed|fetch failed') { return 'network' }
   if ($exception -and $exception.message -match 'Agent workflow stopped') {
     $agent=Get-ChildItem $dir -Directory -Filter 'agents-*' | Sort-Object Name -Descending | Select-Object -First 1

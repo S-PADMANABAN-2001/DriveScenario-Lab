@@ -38,9 +38,26 @@ function Get-FreeMemoryMB { [math]::Round((Get-CimInstance Win32_OperatingSystem
 function Write-Record($Value) { ($Value | ConvertTo-Json -Compress -Depth 8) | Add-Content -LiteralPath $log -Encoding UTF8 }
 function Write-Checkpoint([string]$State, $PendingCycle = $null) {
   $obj = @{session=$session;status=$State;started_utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);active_work_seconds=[math]::Round($activeWorkSeconds,1);last_completed_cycle=$cycle;pending_cycle=$PendingCycle;run_dir=$lastRunDir;free_memory_mb=(Get-FreeMemoryMB);carla_pid=if($ownedServer){$ownedServer.Id}else{$null};updated_utc=[DateTime]::UtcNow.ToString('o')}
-  $temp = $checkpoint + '.tmp'
-  $obj | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8
-  Move-Item -LiteralPath $temp -Destination $checkpoint -Force
+  # Publish a complete checkpoint atomically. Readers may briefly hold the old file.
+  $temp = $checkpoint + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+  try {
+    $obj | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8
+    for ($retry = 0; ; $retry++) {
+      try {
+        if ([IO.File]::Exists($checkpoint)) {
+          [IO.File]::Replace($temp, $checkpoint, [System.Management.Automation.Language.NullString]::Value)
+        } else {
+          [IO.File]::Move($temp, $checkpoint)
+        }
+        break
+      } catch [IO.IOException] {
+        if ($retry -ge 19) { throw }
+        Start-Sleep -Milliseconds (100 + 50 * $retry)
+      }
+    }
+  } finally {
+    if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+  }
 }
 function Stop-OwnedCarla {
   if ($script:ownedServer) {
