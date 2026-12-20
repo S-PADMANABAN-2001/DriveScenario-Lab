@@ -242,7 +242,7 @@ try {
       $env:ACC_CHECKPOINT = Join-Path $root ("omega-{0:D4}.json" -f $index)
       if (Test-Path -LiteralPath $env:ACC_CHECKPOINT) {
         $priorOmega = Get-Content -LiteralPath $env:ACC_CHECKPOINT -Raw | ConvertFrom-Json
-        if ($priorOmega.checkpoint.phase -eq 'failed' -and $priorOmega.checkpoint.completedNodeIds -notcontains 'stage_2_simulate') {
+        if ($priorOmega.checkpoint.completedNodeIds -notcontains 'stage_2_simulate') {
           $archivePath = $env:ACC_CHECKPOINT + '.failed-' + [guid]::NewGuid().ToString('N')
           Move-Item -LiteralPath $env:ACC_CHECKPOINT -Destination $archivePath
           Write-Record @{event='retry_simulation';index=$index;utc=[DateTime]::UtcNow.ToString('o');archive=$archivePath}
