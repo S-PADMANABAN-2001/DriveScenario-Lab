@@ -1,12 +1,5 @@
-# Release readiness
+# Evidence and release status
 
-| Area | Evidence and decision |
-|---|---|
-| ACC comparison | [Recorded result](../reports/acc-current/summary.md) and [checks](../reports/acc-current/acceptance.json) |
-| Live monitoring | Compare frame IDs, elapsed time and gap curves during a supervised run |
-| Recovery | [Recorded drill](recovery.json) resumed steps 4 through 6 after process exit. Live CARLA recovery remains to be exercised |
-| Extended operation | The interrupted campaign retained 46 successful cycles and about 1.87 hours of cycle time. Keep that history separate from a fresh unattended qualification run |
-| Quality | [Merged repair](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) and [main scan](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab) |
-| Submission | Include six hours of agent activity, recovery evidence, the short video and the organizer feedback form |
+The recorded campaign produced 172 accepted pairs at 16 km/h. It accumulated 21,618.8 seconds of accepted cycle work with interruptions and operator assistance. An offline recovery drill resumed at requirements. The new speed rotation needs live validation. Independent unattended duration, video and feedback submission remain separate checks.
 
-The integrated launcher schedules Tirion decisions and Sonar checks between ACC blocks. Inspect the timestamped agent log alongside cycle time.
+[Operations](LIVE_RUN_GUIDE.md) · [Presentation](DEMO.md)

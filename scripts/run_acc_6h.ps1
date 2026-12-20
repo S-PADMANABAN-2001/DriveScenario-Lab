@@ -190,8 +190,9 @@ if ($ResumeSession) {
   Write-Checkpoint 'running' $pendingIndex
 } else {
   $session = 'acc-soak-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
+  if ($env:DRIVE_NEW_SESSION -match '^acc-soak-[0-9]{8}T[0-9]{6}Z$') { $session=$env:DRIVE_NEW_SESSION }
   $root = Join-Path $runs $session
-  New-Item -ItemType Directory -Force -Path $root | Out-Null
+  New-Item -ItemType Directory -Path $root | Out-Null
   $log = Join-Path $root 'soak.jsonl'; $checkpoint = Join-Path $root 'checkpoint.json'
   $startedUtc = [DateTime]::UtcNow.ToString('o')
   Write-Record @{event='start';utc=$startedUtc;duration_hours=$DurationHours;target_work_seconds=($DurationHours*3600);port=$Port;repo=$repo;cooldown_minutes=$CooldownMinutes;work_window_minutes=$WorkWindowMinutes;pause_every_cycles=$PauseEveryCycles;min_free_memory_mb=$MinFreeMemoryMB}

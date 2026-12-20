@@ -1,11 +1,11 @@
 {
   "id": "ACC-CUTIN-POC-001",
   "title": "Slower vehicle cuts into the ego lane",
-  "status": "POC scenario; parameters are project-authored",
+  "status": "simulation scenario; parameters are project-authored",
   "source": {"organization":"Insurance Institute for Highway Safety", "title":"IIHS examines driver-assistance features in road and track tests", "url":"https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests", "use":"Motivates evaluating driver assistance in road/track situations; does not prescribe these scenario values."},
   "simulator": {"name":"CARLA", "version":"0.9.11", "map":"Town03", "fixed_delta_s":0.1, "duration_s":14.0, "seed":7},
   "scenario": {"maneuver":"same-direction adjacent-lane cut-in", "ego_target_speed_kmh":55, "lead_speed_kmh":15, "cut_in_start_s":0.2, "cut_in_duration_s":0.6, "baseline_time_gap_s":1.2, "candidate_time_gap_s":1.8, "standstill_gap_m":4.0},
   "sensors": {"front_camera":{"type":"sensor.camera.rgb","width":640,"height":360,"fov_deg":100,"sensor_tick_s":0.5}, "roof_lidar":{"type":"sensor.lidar.ray_cast","channels":16,"range_m":50,"points_per_second":32000,"sensor_tick_s":0.5}},
   "acceptance": ["140 synchronized samples per condition", "ego moves and cut-in enters lane in both conditions", "camera and LiDAR frames captured in each condition", "no sensor callback errors", "braking requested in both conditions", "candidate requests braking earlier and retains larger measured minimum gap"],
-  "scope_limit": "CARLA POC evidence only; not perception validation, OEM calibration, road testing, or a vehicle safety claim."
+  "scope_limit": "CARLA simulation evidence only; not perception validation, OEM calibration, road testing, or a vehicle safety claim."
 }

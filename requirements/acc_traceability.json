@@ -1,7 +1,7 @@
 {
   "requirements": [
     {"id":"ACC-REQ-001","statement":"Exercise a slower same-direction vehicle cutting into the ego lane while ACC follows.","origin":"Project validation question, motivated by IIHS road/track driver-assistance evaluation; not a quoted standard requirement.","source_url":"https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests","scenario":"data/scenarios/acc_cutin_v1.json","evidence":["scenario.json","samples.csv","events.json"]},
-    {"id":"ACC-REQ-002","statement":"Compare a baseline and candidate following-gap setting under the same deterministic setup.","origin":"Project-authored POC requirement; values are not OEM thresholds.","evidence":["comparison.json","metrics.json","summary.md"]},
+    {"id":"ACC-REQ-002","statement":"Compare a baseline and candidate following-gap setting under the same deterministic setup.","origin":"Project-authored simulation requirement; values are not OEM thresholds.","evidence":["comparison.json","metrics.json","summary.md"]},
     {"id":"ACC-REQ-003","statement":"Preserve camera RGB and roof LiDAR evidence with timestamps and sensor metadata.","origin":"Project-authored evidence requirement.","evidence":["sensor_manifest.jsonl","sensors/camera_front/*.png","sensors/lidar_roof/*.bin","metadata.json"]},
     {"id":"ACC-REQ-004","statement":"Validate observable scenario and pipeline behavior; do not infer vehicle safety.","origin":"Project-authored acceptance criteria.","evidence":["acceptance.json","report.html"],"acceptance_file":"acceptance.json"}
   ],

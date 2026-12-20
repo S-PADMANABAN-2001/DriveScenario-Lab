@@ -5,6 +5,11 @@ $runs=Join-Path $repo 'runs'
 $runner=Join-Path $PSScriptRoot 'run_acc_6h.ps1'
 if ($VerifyOnly) { & $runner -Agents -VerifyOnly -DurationHours $DurationHours; exit $LASTEXITCODE }
 $session=$ResumeSession
+if ($session) {
+  $resolved=Get-Item -LiteralPath $session
+  if ($resolved.Parent.FullName -ne $runs -or $resolved.Name -notmatch '^acc-soak-[0-9]{8}T[0-9]{6}Z$') { throw 'Select a campaign directory in runs.' }
+  $session=$resolved.FullName
+}
 function Read-Result([string]$dir) {
   if (!$dir -or !(Test-Path (Join-Path $dir 'result.json'))) { return $null }
   try { Get-Content (Join-Path $dir 'result.json') -Raw | ConvertFrom-Json } catch { $null }
@@ -85,13 +90,17 @@ if ($session) {
 }
 while ($true) {
   $started=[DateTime]::UtcNow
+  if (!$session) {
+    $sessionName='acc-soak-'+$started.ToString('yyyyMMddTHHmmssZ')
+    $env:DRIVE_NEW_SESSION=$sessionName
+  }
   $code=0
   try {
     & $runner -Agents -DurationHours $DurationHours -WorkWindowMinutes 30 -CooldownMinutes 5 -MinFreeMemoryMB 3000 -ResumeSession $session
     $code=$LASTEXITCODE
   } catch { $code=1; Write-Recovery 'supervisor_exception' $_.Exception.Message }
   if (!$session) {
-    $candidate=Get-ChildItem $runs -Directory -Filter 'acc-soak-*' | Where-Object {$_.CreationTimeUtc -ge $started.AddSeconds(-2) -and (Test-Path (Join-Path $_.FullName 'soak.jsonl'))} | Sort-Object CreationTimeUtc -Descending | Select-Object -First 1
+    $candidate=Get-ChildItem $runs -Directory -Filter $sessionName | Where-Object {$_.CreationTimeUtc -ge $started.AddSeconds(-2) -and (Test-Path (Join-Path $_.FullName 'soak.jsonl'))} | Sort-Object CreationTimeUtc -Descending | Select-Object -First 1
     if (!$candidate) { Write-Host 'No session was created; inspect launcher output.'; exit 2 }
     $session=$candidate.FullName
   }
