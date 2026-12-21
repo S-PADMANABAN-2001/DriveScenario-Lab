@@ -7,6 +7,6 @@ The supervisor completed session acc-soak-20261220T195330Z with 151 accepted pai
 - [Final CARLA comparison](visual/report.html), [acceptance checks](visual/acceptance.json), [paired measurements](measurements/)
 - [Omega workflow trace](agents/workflow-result.json), [analyst](agents/Analyst-decision.json), [planner](agents/Planner-decision.json), [quality decision](agents/Quality-decision.json), [publication decision](agents/gate-decision.json)
 - [Controlled recovery drill](recovery/recovery.json) and its [resumed workflow](recovery/workflow-2026-12-21T03-36-06-351Z.jsonl)
-- Dashboard viewport recordings [1](demo/live-dashboard-1.mp4), [2](demo/live-dashboard-2.mp4), [3](demo/live-dashboard-3.mp4) and [capture timestamps](demo/recordings.jsonl)
+- [Post-run walkthrough](demo/post-run.mp4) and [live campaign capture](demo/live-dashboard-2.mp4)
 
-The recordings show the dashboard at three points during the campaign. The recovery drill uses a copy of recorded evidence and resumes after the report stage. The campaign also contains a real checkpoint-write interruption and recovery. The latest Sonar review held publication with zero eligible repairs. No campaign PR was merged. Full sensor captures and all 12 review directories remain in the local runs folder.
+The recovery drill uses a copy of recorded evidence and resumes after the report stage. The campaign also contains a real checkpoint-write interruption and recovery. The latest Sonar review held publication with zero eligible repairs. No campaign PR was merged. Full sensor captures and all 12 review directories remain in the local runs folder.

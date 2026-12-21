@@ -8,6 +8,16 @@ A campaign starts with a requirement, a driving maneuver, and a set of allowed v
 
 [Architecture](#architecture) · [Screen recordings](#screen-recordings) · [Campaign evidence](reports/campaign-20261220/) · [Operations](docs/operations.md) · [SonarQube](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
 
+## Screen recordings
+
+[**▶ Watch the completed campaign walkthrough · 1:27**](reports/campaign-20261220/demo/post-run.mp4)
+
+[![Selected excerpts from the recorded dashboard showing the gap chart, camera and LiDAR comparisons, and morning report](docs/post-run.gif)](reports/campaign-20261220/demo/post-run.mp4)
+
+The preview shows accelerated excerpts. Open the full recording to inspect the agent decisions, distance plot (0:29), camera and LiDAR comparison (0:44), and supervisor history and morning report (1:04).
+
+[**▶ Watch the campaign in progress · 0:30**](reports/campaign-20261220/demo/live-dashboard-2.mp4) · Live baseline capture at 1 h 27 min of accepted testing.
+
 ## Architecture
 
 ```mermaid
@@ -61,15 +71,6 @@ Dynamic test generation currently varies parameters within a defined maneuver. A
 | Vision-language-action (VLA) driving policy | Route instruction, traffic layout, visual context | Instruction completion, trajectory deviation, interventions | Proposed adapter |
 
 A VLA comparison would feed timestamped camera observations and a route instruction to two policy versions. An adapter would translate their actions into simulator controls and log model versions, inputs, actions, and resulting trajectories for comparison.
-
-## Screen recordings
-
-Select a dashboard preview to open its 30-second MP4. The clock shows accumulated time in accepted cycles. [Capture timestamps](reports/campaign-20261220/demo/recordings.jsonl) record the original sampling intervals.
-
-| Initial calibration | Speed variation | Later campaign window |
-| --- | --- | --- |
-| [![Initial baseline capture](docs/dashboard-1.jpg)](reports/campaign-20261220/demo/live-dashboard-1.mp4) | [![Planner selects 14 km/h](docs/dashboard-2.jpg)](reports/campaign-20261220/demo/live-dashboard-2.mp4) | [![Campaign progress past three hours](docs/dashboard-3.jpg)](reports/campaign-20261220/demo/live-dashboard-3.mp4) |
-| [▶ Reference case](reports/campaign-20261220/demo/live-dashboard-1.mp4) | [▶ 1 h 27 min](reports/campaign-20261220/demo/live-dashboard-2.mp4) | [▶ 3 h 01 min](reports/campaign-20261220/demo/live-dashboard-3.mp4) |
 
 ## Case study · Adaptive cruise control
 
