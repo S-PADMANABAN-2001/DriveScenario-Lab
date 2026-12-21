@@ -33,7 +33,30 @@ In this separate recovery drill, the front camera shows the cut-in while the roo
 After ten minutes, the test runner interrupts cycle 5 (0:08). The checkpoint retains four completed cycles and 514.1 seconds of accepted work. The runner retries the unfinished pair (0:38), sensor capture resumes (0:53), and the dashboard reaches five passed cycles (2:52).
 
 Selected fields from the [drill log](reports/campaign-20261220/demo/drill.jsonl) show which work repeated.
-
+~~~
+{"exit_code":0,"free_memory_mb":4066.0,"started_utc":"2026-12-21T04:47:40.2582156Z","index":4,"status":"passed","ended_utc":"2026-12-21T04:49:46.1356378Z","complete_evidence":true,"duration_seconds":125.9,"event":"cycle","attempt":1,"run_dir":"G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-cutin-20261221T044742Z","acceptance":"passed"}
+{"free_memory_mb":4067.0,"target_work_seconds":3600,"active_work_seconds":514.1,"utc":"2026-12-21T04:49:46.4877006Z","cycle":4,"event":"heartbeat","stage":"running"}
+{"event":"cycle_start","attempt":1,"index":5,"started_utc":"2026-12-21T04:49:51.6540721Z","utc":"2026-12-21T04:49:51.6540721Z"}
+{"free_memory_mb":3868.0,"active_work_seconds":514.1,"utc":"2026-12-21T04:50:12.0511715Z","attempt":1,"index":5,"event":"heartbeat","stage":"running"}
+{"free_memory_mb":3797.0,"active_work_seconds":514.1,"utc":"2026-12-21T04:50:32.1963265Z","attempt":1,"index":5,"event":"heartbeat","stage":"running"}
+{"free_memory_mb":3693.0,"active_work_seconds":514.1,"utc":"2026-12-21T04:50:52.3260911Z","attempt":1,"index":5,"event":"heartbeat","stage":"running"}
+{"utc":"2026-12-21T04:50:52.3278341Z","attempt":1,"index":5,"partial_artifacts_preserved":true,"event":"cycle_interrupted","reason":"operator_recovery_drill"}
+{"event":"carla_stopped","rpc_closed":true,"pid":6864,"utc":"2026-12-21T04:50:57.0608178Z"}
+{"exit_code":1,"free_memory_mb":4712.0,"started_utc":"2026-12-21T04:49:51.6540721Z","index":5,"status":"interrupted","ended_utc":"2026-12-21T04:50:57.3222910Z","complete_evidence":false,"duration_seconds":65.7,"event":"cycle","attempt":1,"run_dir":"G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-cutin-20261221T044953Z","acceptance":"missing"}
+{"utc":"2026-12-21T04:50:57.9602976Z","active_work_seconds":514.1,"resumable":true,"event":"finish","cycles":4,"status":"interrupted"}
+{"last_completed_cycle":4,"pending_cycle":5,"resume_attempt":2,"event":"resume","utc":"2026-12-21T04:51:09.0683822Z","active_work_seconds":514.1}
+{"pid":28736,"event":"carla_started","utc":"2026-12-21T04:51:10.1715255Z"}
+{"attempt":2,"started_utc":"2026-12-21T04:51:17.5238901Z","index":5,"event":"cycle_start","utc":"2026-12-21T04:51:17.5238901Z"}
+{"archive":"G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-soak-20261221T044047Z\\omega-0005.json.failed-82a367790a524b489884f0a35fdfeb8d","index":5,"event":"retry_simulation","utc":"2026-12-21T04:51:18.3053785Z"}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:51:38.4507860Z","stage":"running","free_memory_mb":3541.0,"attempt":2}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:51:58.5865896Z","stage":"running","free_memory_mb":3504.0,"attempt":2}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:52:18.7303394Z","stage":"running","free_memory_mb":3499.0,"attempt":2}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:52:38.8779962Z","stage":"running","free_memory_mb":3512.0,"attempt":2}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:52:59.0045735Z","stage":"running","free_memory_mb":3495.0,"attempt":2}
+{"active_work_seconds":514.1,"event":"heartbeat","index":5,"utc":"2026-12-21T04:53:19.1664359Z","stage":"running","free_memory_mb":3415.0,"attempt":2}
+{"started_utc":"2026-12-21T04:51:17.5238901Z","free_memory_mb":3573.0,"exit_code":0,"complete_evidence":true,"index":5,"duration_seconds":128.2,"run_dir":"G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-cutin-20261221T045120Z","status":"passed","event":"cycle","ended_utc":"2026-12-21T04:53:25.7731022Z","acceptance":"passed","attempt":2}
+{"pid":28736,"rpc_closed":true,"event":"carla_stopped","utc":"2026-12-21T04:53:30.7152579Z"}
+~~~
 [Checkpoint before interruption recovery](reports/campaign-20261220/demo/before.json) · [Final checkpoint](reports/campaign-20261220/demo/after.json) · [Drill event log](reports/campaign-20261220/demo/drill.jsonl)
 
 ## Architecture
