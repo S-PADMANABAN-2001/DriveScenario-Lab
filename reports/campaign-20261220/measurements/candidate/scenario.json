@@ -1,0 +1,37 @@
+{
+  "scenario_id": "ACC-CUTIN-POC-001",
+  "source": {
+    "organization": "Insurance Institute for Highway Safety",
+    "title": "IIHS examines driver-assistance features in road and track tests",
+    "url": "https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests",
+    "use": "Motivates evaluating driver assistance in road/track situations; does not prescribe these scenario values."
+  },
+  "scenario": "same-direction adjacent-lane cut-in",
+  "control": "longitudinal ego uses CARLA physics; target trajectory is kinematic CARLA actor ground truth",
+  "candidate_time_gap_s": 1.8,
+  "standstill_gap_m": 4.0,
+  "ego_speed_target_kmh": 55.0,
+  "lead_speed_kmh": 16.0,
+  "cut_in_start_s": 0.2,
+  "cut_in_duration_s": 0.6,
+  "fixed_delta_s": 0.1,
+  "duration_s": 14.0,
+  "random_seed": 7,
+  "sensor_capture": {
+    "camera_front": {
+      "type": "sensor.camera.rgb",
+      "width": 640,
+      "height": 360,
+      "fov_deg": 100.0,
+      "sensor_tick_s": 0.5
+    },
+    "lidar_roof": {
+      "type": "sensor.lidar.ray_cast",
+      "channels": 16,
+      "range_m": 50.0,
+      "points_per_second": 32000,
+      "sensor_tick_s": 0.5
+    }
+  },
+  "assessment": "simulation parameters only; not OEM or regulatory limits"
+}

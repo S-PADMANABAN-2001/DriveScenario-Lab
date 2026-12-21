@@ -97,38 +97,75 @@ def build(session_dir):
         "latest_complete_run": latest_run,
         "comparison_metrics": metrics,
         "interruption_notes": [x.get("cause") or x.get("reason") or x.get("message") for x in interruptions],
-        "scope": "CARLA ACC proof-of-concept pipeline evidence; not a real-world safety assessment. Reported interruption times are approximate when not present in the supervisor log."
+        "scope": "CARLA measures how the controller responds to a simulated cut-in. Road performance requires separate validation."
     }
     report["headline"] = ("Six hours of cycle work completed" if complete_six else
                           ("Run interrupted; completed cycles and logs are preserved" if interruptions or report["status"] == "interrupted" else
                            "Run in progress; six-hour requirement is not yet met"))
     with open(os.path.join(session_dir, "morning-report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
+    from collections import Counter
+    speeds = Counter()
+    reviews = []
+    for item in passed:
+        try:
+            folder = child_directory(os.path.dirname(session_dir), ntpath.basename(item.get('run_dir') or ''), 'acc-cutin-')
+        except ValueError:
+            continue
+        if folder:
+            speed = read_json(os.path.join(folder, 'baseline', 'scenario.json')).get('lead_speed_kmh')
+            if speed is not None:
+                speeds[str(speed)] += 1
+    for name in sorted(os.listdir(session_dir)):
+        if not name.startswith('agents-'):
+            continue
+        folder = os.path.join(session_dir, name)
+        sonar = read_json(os.path.join(folder, 'sonar.json'))
+        decision = read_json(os.path.join(folder, 'gate-decision.json'))
+        pr = read_json(os.path.join(folder, 'repair-pr.json'))
+        reviews.append((name, sonar.get('gate', {}).get('status', 'unknown'), sonar.get('total', 'unknown'), decision.get('status','pending'), pr.get('url','')))
     bullets = [
         "**Session:** %s" % report["session"],
         "**Status:** %s" % report["status"],
-        "**Cycles:** %d passed, %d failed" % (len(passed), len(failed)),
+        "**Test cycles:** %d passed, %d failed attempts" % (len(passed), len(failed)),
         "**Cycle work time:** %.1f hours; **campaign timeline:** %.1f hours" % (active_seconds / 3600.0, wall_seconds / 3600.0),
         "**Cooling events:** %d; **interruption events:** %d" % (len(cool) // 2, len(interruptions)),
-        "**Six-hour work requirement:** %s" % ("met" if complete_six else "not met"),
+        "**Six hours of accepted cycle time:** %s" % ("met" if complete_six else "not met"),
         "**Last confirmed acceptance:** %s" % acceptance.get("status", "not available")]
     if metrics:
         for label in ("baseline", "candidate"):
             m = metrics.get(label, {})
             if m:
                 bullets.append("**%s:** first brake request %s s; minimum positive gap %s m; camera %s frames; LiDAR %s scans" % (label.title(), m.get("first_brake_event_s", "—"), m.get("min_positive_gap_m", "—"), m.get("camera_frames", "—"), m.get("lidar_frames", "—")))
+    note = read_json(os.path.join(session_dir,'operator-review.json')).get('summary')
+    if note:
+        bullets.append('**Operator review** — '+note)
     if report["interruption_notes"]:
-        bullets.append("**Interruption note:** " + "; ".join(str(x) for x in report["interruption_notes"]))
-    bullets.append("**Evidence scope:** " + report["scope"])
+        bullets.append("**Recovery** — The event log preserves unsuccessful attempts and restarts. Active time excludes pauses.")
+    bullets.append("**Lead speeds** — " + (", ".join(k+" km/h × "+str(v) for k,v in speeds.items()) or "Awaiting measurements"))
+    bullets.append("**Code review** — %d saved reviews. Latest main gate %s. Open findings %s. Recorded merges %d." % (len(reviews), reviews[-1][1] if reviews else "unknown", reviews[-1][2] if reviews else "unknown", sum(x[3]=="merged" for x in reviews)))
+    bullets.extend("**Pull request** " + x[4] for x in reviews if x[4])
+    bullets.append(report["scope"])
     md = "# Morning report — %s\n\n%s\n\n## What happened\n\n%s\n" % (report["session"], report["headline"], "\n".join("- " + x for x in bullets))
     with open(os.path.join(session_dir, "morning-report.md"), "w", encoding="utf-8") as f:
         f.write(md)
     palette = {"completed": "#173c2b", "interrupted": "#49371a", "failed": "#4a2225", "in_progress": "#1b354a"}
     tone = palette.get(report["status"], "#49371a")
-    rows = "".join("<li>%s</li>" % html.escape(x) for x in bullets)
+    rows = "".join("<li>%s</li>" % html.escape(x.replace("**","")) for x in bullets)
     page = """<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Morning report</title><style>body{margin:0;background:#0b1018;color:#edf4fb;font:16px/1.55 Segoe UI,Arial,sans-serif}main{max-width:900px;margin:40px auto;padding:0 20px}.card{background:linear-gradient(135deg,#1b1c1c,#101720);border:1px solid #344050;border-radius:14px;padding:24px}.top{display:flex;justify-content:space-between;gap:16px;color:#f7ce48;font-size:13px;letter-spacing:.12em;text-transform:uppercase}.status{display:inline-block;margin:16px 0;padding:7px 11px;border-radius:8px;background:%s;color:#ffe09a;text-transform:uppercase;font-size:12px;letter-spacing:.1em}h1{font-size:28px;line-height:1.25}li{margin:10px 0;color:#c6d4e2}.fine{color:#9db0c4;font-size:13px}</style><main><section class='card'><div class='top'><b>✦ Morning report</b><span>%s</span></div><div class='status'>%s</div><h1>%s</h1><ul>%s</ul><p class='fine'>Artifacts, source logs, and checkpoints remain in this session folder.</p></section></main></html>""" % (tone, html.escape(str(observed)), html.escape(str(report["status"])), html.escape(report["headline"]), rows)
     with open(os.path.join(session_dir, "morning-report.html"), "w", encoding="utf-8") as f:
-        f.write(page)
+        chart = ''
+        if all(metrics.get(k,{}).get('min_positive_gap_m') is not None for k in ('baseline','candidate')):
+            a,b = [metrics[k]['min_positive_gap_m'] for k in ('baseline','candidate')]
+            chart = '<h2>Last accepted cut-in</h2><p>Smallest positive gap between vehicles</p>'
+            for label,v in [('Baseline',a),('Candidate',b)]:
+                chart += '<b>%s &nbsp; %.3f m</b><div style="margin:6px 0 18px;height:14px;background:%s;width:%.1f%%"></div>' % (label,v,'#91aacf' if label=='Baseline' else '#54dfbd',100*v/max(a,b,0.001))
+            chart += '<p>Change in observed gap &nbsp; <strong>%+.3f m</strong></p>' % (b-a)
+        audit = '<details><summary>Inspect code reviews and recovery</summary>'
+        for name, gate, total, decision, url in reviews:
+            audit += '<p>'+html.escape('%s · main %s · %s open · %s' % (name,gate,total,decision))+'</p>'
+        audit += '<a style="color:#54dfbd" href="soak.jsonl">Session log</a> · <a style="color:#54dfbd" href="checkpoint.json">Checkpoint</a></details>'
+        f.write(page.replace('<ul>',chart+'<ul>').replace('</ul>', '</ul>'+audit))
     return report
 
 

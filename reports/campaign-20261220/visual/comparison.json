@@ -1,0 +1,57 @@
+{
+  "run_id": "acc-cutin-20261221T033155Z",
+  "map": "Town03",
+  "runs": [
+    {
+      "label": "baseline",
+      "time_gap_s": 1.2,
+      "metrics": {
+        "source": "derived from samples.csv",
+        "sample_count": 140,
+        "in_lane_samples": 134,
+        "ego_displacement_m": 75.842,
+        "camera_frames": 34,
+        "lidar_frames": 170,
+        "sensor_error_count": 0,
+        "min_positive_gap_m": 7.175,
+        "min_time_headway_s": 1.371,
+        "max_brake_command_0_1": 0.667,
+        "first_brake_event_s": 0.9
+      },
+      "events": [
+        {
+          "sim_time_s": 0.9,
+          "name": "ACC_BRAKE_REQUEST",
+          "gap_m": 17.199,
+          "desired_gap_m": 17.933
+        }
+      ]
+    },
+    {
+      "label": "candidate",
+      "time_gap_s": 1.8,
+      "metrics": {
+        "source": "derived from samples.csv",
+        "sample_count": 140,
+        "in_lane_samples": 134,
+        "ego_displacement_m": 73.091,
+        "camera_frames": 34,
+        "lidar_frames": 170,
+        "sensor_error_count": 0,
+        "min_positive_gap_m": 9.926,
+        "min_time_headway_s": 1.642,
+        "max_brake_command_0_1": 0.667,
+        "first_brake_event_s": 0.6
+      },
+      "events": [
+        {
+          "sim_time_s": 0.6,
+          "name": "ACC_BRAKE_REQUEST",
+          "gap_m": 20.74,
+          "desired_gap_m": 25.618
+        }
+      ]
+    }
+  ],
+  "caveat": "Repeatable CARLA simulation using ground-truth actor state. Controller and cut-in parameters are illustrative, not an OEM design or safety claim."
+}

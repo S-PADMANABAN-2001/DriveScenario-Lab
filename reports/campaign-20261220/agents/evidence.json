@@ -1,0 +1,101 @@
+{
+  "history": [
+    {
+      "lead_kmh": 14.0,
+      "metrics": [
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 69.163,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 7.574,
+          "min_time_headway_s": 1.371,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.9
+        },
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 66.59,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 10.162,
+          "min_time_headway_s": 1.642,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.6
+        }
+      ],
+      "cycle": 141
+    },
+    {
+      "lead_kmh": 14.0,
+      "metrics": [
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 69.163,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 7.574,
+          "min_time_headway_s": 1.371,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.9
+        },
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 66.59,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 10.162,
+          "min_time_headway_s": 1.642,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.6
+        }
+      ],
+      "cycle": 142
+    },
+    {
+      "lead_kmh": 14.0,
+      "metrics": [
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 69.163,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 7.574,
+          "min_time_headway_s": 1.371,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.9
+        },
+        {
+          "source": "derived from samples.csv",
+          "sample_count": 140,
+          "in_lane_samples": 134,
+          "ego_displacement_m": 66.59,
+          "camera_frames": 34,
+          "lidar_frames": 170,
+          "sensor_error_count": 0,
+          "min_positive_gap_m": 10.162,
+          "min_time_headway_s": 1.642,
+          "max_brake_command_0_1": 0.667,
+          "first_brake_event_s": 0.6
+        }
+      ],
+      "cycle": 143
+    }
+  ],
+  "free_mb": 6056.0
+}

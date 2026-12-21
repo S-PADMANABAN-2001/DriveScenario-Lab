@@ -1,28 +1,32 @@
 # DriveScenario Lab
 
-DriveScenario Lab runs adaptive cruise control regressions in CARLA. When a slower vehicle enters the lane, how does a longer following interval affect braking?
+**Would a longer following interval give a car more room when another driver cuts in?**
 
-[Operator guide](docs/LIVE_RUN_GUIDE.md) | [Measurements](docs/POC_PIPELINE.md) | [Automatic repairs](docs/TOOL_SETUP.md) | [Readiness](docs/MILESTONES.md)
+DriveScenario Lab connects an automotive requirement to a repeatable CARLA maneuver, paired measurements and reviewable evidence. The implemented adapter tests adaptive cruise control in Town03. A new function needs its own signal adapter, scenario, acceptance criteria and tests.
 
-## Town03 cut-in comparison
+[System guide (Word)](docs/DriveScenario-Lab.docx) · [Run and recover](docs/LIVE_RUN_GUIDE.md) · [Demo script](docs/DEMO.md) · [Requirements](requirements/acc_traceability.json)
 
-| 1.2 s following interval | 1.8 s following interval |
-|---|---|
-| ![Baseline camera at brake request](reports/acc-current/report-assets/baseline-camera-brake.png) | ![Candidate camera at brake request](reports/acc-current/report-assets/candidate-camera-brake.png) |
-| ![Baseline LiDAR](reports/acc-current/report-assets/baseline-lidar-brake.svg) | ![Candidate LiDAR](reports/acc-current/report-assets/candidate-lidar-brake.svg) |
-| Brake request at 0.9 s | Brake request at 0.6 s |
-| Minimum positive gap 8.24 m | Minimum positive gap 10.96 m |
+## What the last pair showed
 
-The longer interval requested braking **0.30 seconds earlier** and increased the minimum measured gap by **2.72 metres** in [this recorded comparison](reports/acc-current/summary.md). Each image shows its controller's braking event. Simulator positions drive the controller. Camera and LiDAR recordings help reviewers inspect the result. These measurements do not establish road safety.
+| Measure | Baseline | Candidate |
+|---|---:|---:|
+| Requested following interval | 1.2 s | 1.8 s |
+| First brake request | 0.9 s | 0.6 s |
+| Smallest positive gap | 7.175 m | 9.926 m |
 
-## Run and review
+The candidate requested braking 0.3 seconds earlier and retained 2.751 meters more space at the minimum positive gap. These are final-pair observations from acc-cutin-20261221T033155Z. Vehicle positions came from CARLA. Camera and LiDAR captures support visual inspection.
+
+## Campaign evidence
+
+Session acc-soak-20261220T195330Z completed 151 accepted pairs. Credited cycle work totaled 6 h 00 min 26 s across 7 h 40 min elapsed. The log records scheduled cooling, a CARLA interruption and a checkpoint-write interruption followed by recovery. Active cycle time excludes cooling and agent review time.
+
+The 12 saved Omega reviews read Sonar findings and local model decisions. The latest main gate was OK, with 41 open findings and zero eligible automated repairs. Publication was held; no code changes were merged during this campaign. Earlier [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a UTC repair.
+
+[Campaign evidence](reports/campaign-20261220/README.md) · [Final visual report](reports/campaign-20261220/visual/report.html) · [Sonar dashboard](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
+## Start on the configured workstation
 
 ~~~powershell
-powershell.exe -NoProfile -File G:\NightShift_H\DriveScenario-Lab\scripts\start_nightshift.ps1
+G:\NightShift_H\DriveScenario-Lab\scripts\start_nightshift.ps1 -DurationHours 6
 ~~~
 
-The launcher opens the [dashboard](http://127.0.0.1:8766), schedules model decisions and Sonar checks between driving blocks, and saves a session report. See [operations](docs/LIVE_RUN_GUIDE.md) for cooling, recovery and verification. [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a gated UTC repair.
-
-[Scenario settings](data/scenarios/acc_cutin_v1.json) · [Requirements](requirements/acc_traceability.json) · [Research](docs/REFERENCE_REGISTER.md) · [Source](src/) · [Operations](scripts/)
-
-Full sensor captures, workflow logs and local tool results stay under runs/ outside version control.
+The dashboard opens locally. Raw captures stay on G:. See [model configuration](docs/local-agents.md) and [sources](docs/REFERENCE_REGISTER.md).

@@ -8,7 +8,7 @@ const gitExe = 'G:/NightShift_H/tools/mingit-2.56.1/cmd/git.exe';
 const env = {SystemRoot:'C:/Windows', USERPROFILE:process.env.USERPROFILE,
   APPDATA:process.env.APPDATA, LOCALAPPDATA:process.env.LOCALAPPDATA,
   PATH:'C:/Windows/System32;C:/Windows', TEMP:'G:/NightShift_H/temp', TMP:'G:/NightShift_H/temp',
-  TIRION_HOME:'G:/NightShift_H/state/tirion', TIRION_SETTINGS_PATH:'G:/NightShift_H/state/tirion/user-settings.toml'};
+  TIRION_HOME:'G:/NightShift_H/state/tirion', TIRION_SETTINGS_PATH:'G:/NightShift_H/tools/local-llm/tirion-local.toml', TIRION_BUILD_PROVIDER_PROFILE:'llamacpp', TIRION_BUILD_BASE_MODEL:'gpt-4o'};
 const requireState = (ok, reason) => { if (!ok) throw Error(reason); };
 
 export function repairJob({root,out,save,sonar}) {
@@ -42,12 +42,16 @@ export function repairJob({root,out,save,sonar}) {
     fs.mkdirSync(dir);
     const copy=path.join(dir,'report.py');
     fs.writeFileSync(copy,original+'\n');
-    const prompt='Edit only report.py in this directory. Resolve Sonar python:S6903 on line '+Number(issue.line)+
+    const prompt='Return only JSON with a replacement string named replacement. Resolve Sonar python:S6903 on line '+Number(issue.line)+
       '. Replace datetime.datetime.utcnow() with datetime.datetime.now(datetime.timezone.utc). Preserve the UTC Z suffix by replacing the trailing +00:00 with Z using .replace("+00:00", "Z") after isoformat(). Keep microsecond=0. Use double quotes. Change nothing else. Do not run commands outside this folder, git, or CARLA.';
     save('handoff.json',{issue,base,prompt});
-    execFileSync('G:/NightShift_H/tools/tirion/tirion.exe',['--prompt',prompt,'--format','result-json','--result-file',path.join(out,'tirion-result.json'),'--timeout','300'],
+    execFileSync('G:/NightShift_H/tools/tirion/tirion.exe',['--instructions-file','G:/NightShift_H/tools/local-llm/instructions.txt','--deny-tool','*','--no-subagents','--max-model-requests','3','--prompt',prompt,'--format','result-json','--result-file',path.join(out,'tirion-result.json'),'--timeout','300'],
       {cwd:dir,env,windowsHide:true,timeout:330000,stdio:'ignore'});
-    const proposed=fs.readFileSync(copy,'utf8').replaceAll('\r\n','\n').trim();
+    const response=JSON.parse(fs.readFileSync(path.join(out,'tirion-result.json'),'utf8').replace(/^\uFEFF/,''));
+    const answer=JSON.parse(response.final_text.trim().replace(/^```(?:json)?\s*|\s*```$/g,''));
+    requireState(typeof answer.replacement==='string','Missing model replacement');
+    const proposed=original.replace(old,answer.replacement).trim();
+    fs.writeFileSync(copy,proposed+'\n');
     const expected=original.replace(old,'datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")');
     requireState(proposed===expected,'Patch outside approved UTC transformation');
     patch=proposed+'\n';

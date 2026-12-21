@@ -1,0 +1,13 @@
+{
+  "source": "derived from samples.csv",
+  "sample_count": 140,
+  "in_lane_samples": 134,
+  "ego_displacement_m": 73.091,
+  "camera_frames": 34,
+  "lidar_frames": 170,
+  "sensor_error_count": 0,
+  "min_positive_gap_m": 9.926,
+  "min_time_headway_s": 1.642,
+  "max_brake_command_0_1": 0.667,
+  "first_brake_event_s": 0.6
+}

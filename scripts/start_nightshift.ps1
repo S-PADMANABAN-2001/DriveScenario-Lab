@@ -22,7 +22,7 @@ try {
   if (!$status.PSObject.Properties['conditions']) { throw 'Dashboard unavailable' }
   Write-Host "Live dashboard $url"
   if (!$VerifyOnly) { Start-Process $url }
-  & (Join-Path $PSScriptRoot 'run_acc_6h.ps1') -Agents -VerifyOnly:$VerifyOnly -DurationHours $DurationHours -PauseEveryCycles 2 -CooldownMinutes 5 -MinFreeMemoryMB 3000 -ResumeSession $ResumeSession
+  & (Join-Path $PSScriptRoot 'run_nightshift_supervised.ps1') -VerifyOnly:$VerifyOnly -DurationHours $DurationHours -ResumeSession $ResumeSession
   exit $LASTEXITCODE
 } finally {
   if ($locked) { $mutex.ReleaseMutex() }

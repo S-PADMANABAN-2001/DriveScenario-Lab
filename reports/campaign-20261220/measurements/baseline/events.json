@@ -1,0 +1,8 @@
+[
+  {
+    "sim_time_s": 0.9,
+    "name": "ACC_BRAKE_REQUEST",
+    "gap_m": 17.199,
+    "desired_gap_m": 17.933
+  }
+]

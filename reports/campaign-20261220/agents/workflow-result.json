@@ -1,0 +1,1584 @@
+{
+  "id": "workflow_run_96afadb8-8ef5-4125-bd9e-bb2dc906df6c",
+  "workflowId": "drive-quality-review-v1",
+  "traceId": "trace_76095d25-828a-4341-a312-3355762a02aa",
+  "status": "succeeded",
+  "startedAt": "2026-12-21T03:13:29.597Z",
+  "endedAt": "2026-12-21T03:13:58.801Z",
+  "supersteps": 6,
+  "output": {
+    "status": "held",
+    "merge_allowed": false
+  },
+  "steps": [
+    {
+      "nodeId": "input",
+      "kind": "input",
+      "status": "succeeded",
+      "superstep": 0,
+      "startedAt": "2026-12-21T03:13:29.644Z",
+      "endedAt": "2026-12-21T03:13:29.663Z",
+      "input": {
+        "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+      },
+      "output": {
+        "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+      }
+    },
+    {
+      "nodeId": "quality_0",
+      "kind": "tool",
+      "status": "succeeded",
+      "superstep": 1,
+      "startedAt": "2026-12-21T03:13:29.709Z",
+      "endedAt": "2026-12-21T03:13:30.549Z",
+      "input": {
+        "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+      },
+      "output": {
+        "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+        "name": "quality_collect",
+        "ok": true,
+        "content": {
+          "findings": 41,
+          "gate": "OK"
+        },
+        "metadata": {
+          "durationMs": 756
+        }
+      },
+      "toolResult": {
+        "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+        "name": "quality_collect",
+        "ok": true,
+        "content": {
+          "findings": 41,
+          "gate": "OK"
+        },
+        "metadata": {
+          "durationMs": 756
+        }
+      }
+    },
+    {
+      "nodeId": "quality_1",
+      "kind": "tool",
+      "status": "succeeded",
+      "superstep": 2,
+      "startedAt": "2026-12-21T03:13:30.589Z",
+      "endedAt": "2026-12-21T03:13:54.553Z",
+      "input": {
+        "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+        "name": "quality_collect",
+        "ok": true,
+        "content": {
+          "findings": 41,
+          "gate": "OK"
+        },
+        "metadata": {
+          "durationMs": 756
+        }
+      },
+      "output": {
+        "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+        "name": "quality_plan",
+        "ok": true,
+        "content": {
+          "action": "faster",
+          "reason": "Selected lead speed 16 km/h"
+        },
+        "metadata": {
+          "durationMs": 23894
+        }
+      },
+      "toolResult": {
+        "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+        "name": "quality_plan",
+        "ok": true,
+        "content": {
+          "action": "faster",
+          "reason": "Selected lead speed 16 km/h"
+        },
+        "metadata": {
+          "durationMs": 23894
+        }
+      }
+    },
+    {
+      "nodeId": "quality_2",
+      "kind": "tool",
+      "status": "succeeded",
+      "superstep": 3,
+      "startedAt": "2026-12-21T03:13:54.557Z",
+      "endedAt": "2026-12-21T03:13:58.713Z",
+      "input": {
+        "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+        "name": "quality_plan",
+        "ok": true,
+        "content": {
+          "action": "faster",
+          "reason": "Selected lead speed 16 km/h"
+        },
+        "metadata": {
+          "durationMs": 23894
+        }
+      },
+      "output": {
+        "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+        "name": "quality_review",
+        "ok": true,
+        "content": {
+          "action": "pythonsecurity:S8707",
+          "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+        },
+        "metadata": {
+          "durationMs": 4099
+        }
+      },
+      "toolResult": {
+        "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+        "name": "quality_review",
+        "ok": true,
+        "content": {
+          "action": "pythonsecurity:S8707",
+          "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+        },
+        "metadata": {
+          "durationMs": 4099
+        }
+      }
+    },
+    {
+      "nodeId": "quality_3",
+      "kind": "tool",
+      "status": "succeeded",
+      "superstep": 4,
+      "startedAt": "2026-12-21T03:13:58.716Z",
+      "endedAt": "2026-12-21T03:13:58.790Z",
+      "input": {
+        "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+        "name": "quality_review",
+        "ok": true,
+        "content": {
+          "action": "pythonsecurity:S8707",
+          "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+        },
+        "metadata": {
+          "durationMs": 4099
+        }
+      },
+      "output": {
+        "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+        "name": "quality_gate",
+        "ok": true,
+        "content": {
+          "status": "held",
+          "merge_allowed": false
+        },
+        "metadata": {
+          "durationMs": 20
+        }
+      },
+      "toolResult": {
+        "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+        "name": "quality_gate",
+        "ok": true,
+        "content": {
+          "status": "held",
+          "merge_allowed": false
+        },
+        "metadata": {
+          "durationMs": 20
+        }
+      }
+    },
+    {
+      "nodeId": "final",
+      "kind": "output",
+      "status": "succeeded",
+      "superstep": 5,
+      "startedAt": "2026-12-21T03:13:58.794Z",
+      "endedAt": "2026-12-21T03:13:58.795Z",
+      "input": {
+        "status": "held",
+        "merge_allowed": false
+      },
+      "output": {
+        "status": "held",
+        "merge_allowed": false
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "workflow_checkpoint_0769ab80-4280-4121-a890-4c04d97d8cd0",
+      "phase": "after_superstep",
+      "superstep": 0,
+      "createdAt": "2026-12-21T03:13:29.677Z",
+      "completedNodeIds": [
+        "input"
+      ],
+      "scheduledNodeIds": [
+        "input"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0"
+      ],
+      "nextNodeIds": [
+        "quality_0"
+      ],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_402d1617-ef1b-4d32-98ee-e0710d005eaf",
+      "phase": "after_superstep",
+      "superstep": 1,
+      "createdAt": "2026-12-21T03:13:30.569Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1"
+      ],
+      "nextNodeIds": [
+        "quality_1"
+      ],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_ed5be5e2-4869-4a07-a138-7c434d60dfdb",
+      "phase": "after_superstep",
+      "superstep": 2,
+      "createdAt": "2026-12-21T03:13:54.554Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1",
+        "quality-1-quality-2"
+      ],
+      "nextNodeIds": [
+        "quality_2"
+      ],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          },
+          "quality_1": {
+            "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+            "name": "quality_plan",
+            "ok": true,
+            "content": {
+              "action": "faster",
+              "reason": "Selected lead speed 16 km/h"
+            },
+            "metadata": {
+              "durationMs": 23894
+            }
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          },
+          {
+            "nodeId": "quality_1",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 2,
+            "startedAt": "2026-12-21T03:13:30.589Z",
+            "endedAt": "2026-12-21T03:13:54.553Z",
+            "input": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "output": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_b5bdeee1-8399-4a31-a443-d0c928ac96bc",
+      "phase": "after_superstep",
+      "superstep": 3,
+      "createdAt": "2026-12-21T03:13:58.714Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1",
+        "quality-1-quality-2",
+        "quality-2-quality-3"
+      ],
+      "nextNodeIds": [
+        "quality_3"
+      ],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          },
+          "quality_1": {
+            "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+            "name": "quality_plan",
+            "ok": true,
+            "content": {
+              "action": "faster",
+              "reason": "Selected lead speed 16 km/h"
+            },
+            "metadata": {
+              "durationMs": 23894
+            }
+          },
+          "quality_2": {
+            "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+            "name": "quality_review",
+            "ok": true,
+            "content": {
+              "action": "pythonsecurity:S8707",
+              "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+            },
+            "metadata": {
+              "durationMs": 4099
+            }
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          },
+          {
+            "nodeId": "quality_1",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 2,
+            "startedAt": "2026-12-21T03:13:30.589Z",
+            "endedAt": "2026-12-21T03:13:54.553Z",
+            "input": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "output": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            }
+          },
+          {
+            "nodeId": "quality_2",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 3,
+            "startedAt": "2026-12-21T03:13:54.557Z",
+            "endedAt": "2026-12-21T03:13:58.713Z",
+            "input": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "output": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_7f3b7700-aae1-4108-9896-4c8259efc6dc",
+      "phase": "after_superstep",
+      "superstep": 4,
+      "createdAt": "2026-12-21T03:13:58.791Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1",
+        "quality-1-quality-2",
+        "quality-2-quality-3",
+        "quality-3-final"
+      ],
+      "nextNodeIds": [
+        "final"
+      ],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          },
+          "quality_1": {
+            "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+            "name": "quality_plan",
+            "ok": true,
+            "content": {
+              "action": "faster",
+              "reason": "Selected lead speed 16 km/h"
+            },
+            "metadata": {
+              "durationMs": 23894
+            }
+          },
+          "quality_2": {
+            "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+            "name": "quality_review",
+            "ok": true,
+            "content": {
+              "action": "pythonsecurity:S8707",
+              "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+            },
+            "metadata": {
+              "durationMs": 4099
+            }
+          },
+          "quality_3": {
+            "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+            "name": "quality_gate",
+            "ok": true,
+            "content": {
+              "status": "held",
+              "merge_allowed": false
+            },
+            "metadata": {
+              "durationMs": 20
+            }
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          },
+          {
+            "nodeId": "quality_1",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 2,
+            "startedAt": "2026-12-21T03:13:30.589Z",
+            "endedAt": "2026-12-21T03:13:54.553Z",
+            "input": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "output": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            }
+          },
+          {
+            "nodeId": "quality_2",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 3,
+            "startedAt": "2026-12-21T03:13:54.557Z",
+            "endedAt": "2026-12-21T03:13:58.713Z",
+            "input": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "output": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            }
+          },
+          {
+            "nodeId": "quality_3",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 4,
+            "startedAt": "2026-12-21T03:13:58.716Z",
+            "endedAt": "2026-12-21T03:13:58.790Z",
+            "input": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "output": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_a2c8c5a1-7905-4e46-97ef-b995371fc7df",
+      "phase": "after_superstep",
+      "superstep": 5,
+      "createdAt": "2026-12-21T03:13:58.796Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3",
+        "final"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3",
+        "final"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1",
+        "quality-1-quality-2",
+        "quality-2-quality-3",
+        "quality-3-final"
+      ],
+      "nextNodeIds": [],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          },
+          "quality_1": {
+            "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+            "name": "quality_plan",
+            "ok": true,
+            "content": {
+              "action": "faster",
+              "reason": "Selected lead speed 16 km/h"
+            },
+            "metadata": {
+              "durationMs": 23894
+            }
+          },
+          "quality_2": {
+            "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+            "name": "quality_review",
+            "ok": true,
+            "content": {
+              "action": "pythonsecurity:S8707",
+              "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+            },
+            "metadata": {
+              "durationMs": 4099
+            }
+          },
+          "quality_3": {
+            "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+            "name": "quality_gate",
+            "ok": true,
+            "content": {
+              "status": "held",
+              "merge_allowed": false
+            },
+            "metadata": {
+              "durationMs": 20
+            }
+          },
+          "final": {
+            "status": "held",
+            "merge_allowed": false
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          },
+          {
+            "nodeId": "quality_1",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 2,
+            "startedAt": "2026-12-21T03:13:30.589Z",
+            "endedAt": "2026-12-21T03:13:54.553Z",
+            "input": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "output": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            }
+          },
+          {
+            "nodeId": "quality_2",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 3,
+            "startedAt": "2026-12-21T03:13:54.557Z",
+            "endedAt": "2026-12-21T03:13:58.713Z",
+            "input": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "output": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            }
+          },
+          {
+            "nodeId": "quality_3",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 4,
+            "startedAt": "2026-12-21T03:13:58.716Z",
+            "endedAt": "2026-12-21T03:13:58.790Z",
+            "input": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "output": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            }
+          },
+          {
+            "nodeId": "final",
+            "kind": "output",
+            "status": "succeeded",
+            "superstep": 5,
+            "startedAt": "2026-12-21T03:13:58.794Z",
+            "endedAt": "2026-12-21T03:13:58.795Z",
+            "input": {
+              "status": "held",
+              "merge_allowed": false
+            },
+            "output": {
+              "status": "held",
+              "merge_allowed": false
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    },
+    {
+      "id": "workflow_checkpoint_1e37a836-75fc-46c9-9c4c-2927a8d29bfa",
+      "phase": "finished",
+      "superstep": 5,
+      "createdAt": "2026-12-21T03:13:58.801Z",
+      "completedNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3",
+        "final"
+      ],
+      "scheduledNodeIds": [
+        "input",
+        "quality_0",
+        "quality_1",
+        "quality_2",
+        "quality_3",
+        "final"
+      ],
+      "matchedEdgeIds": [
+        "input-quality-0",
+        "quality-0-quality-1",
+        "quality-1-quality-2",
+        "quality-2-quality-3",
+        "quality-3-final"
+      ],
+      "nextNodeIds": [],
+      "state": {
+        "input": {
+          "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+        },
+        "nodes": {
+          "input": {
+            "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+          },
+          "quality_0": {
+            "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+            "name": "quality_collect",
+            "ok": true,
+            "content": {
+              "findings": 41,
+              "gate": "OK"
+            },
+            "metadata": {
+              "durationMs": 756
+            }
+          },
+          "quality_1": {
+            "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+            "name": "quality_plan",
+            "ok": true,
+            "content": {
+              "action": "faster",
+              "reason": "Selected lead speed 16 km/h"
+            },
+            "metadata": {
+              "durationMs": 23894
+            }
+          },
+          "quality_2": {
+            "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+            "name": "quality_review",
+            "ok": true,
+            "content": {
+              "action": "pythonsecurity:S8707",
+              "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+            },
+            "metadata": {
+              "durationMs": 4099
+            }
+          },
+          "quality_3": {
+            "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+            "name": "quality_gate",
+            "ok": true,
+            "content": {
+              "status": "held",
+              "merge_allowed": false
+            },
+            "metadata": {
+              "durationMs": 20
+            }
+          },
+          "final": {
+            "status": "held",
+            "merge_allowed": false
+          }
+        },
+        "steps": [
+          {
+            "nodeId": "input",
+            "kind": "input",
+            "status": "succeeded",
+            "superstep": 0,
+            "startedAt": "2026-12-21T03:13:29.644Z",
+            "endedAt": "2026-12-21T03:13:29.663Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            }
+          },
+          {
+            "nodeId": "quality_0",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 1,
+            "startedAt": "2026-12-21T03:13:29.709Z",
+            "endedAt": "2026-12-21T03:13:30.549Z",
+            "input": {
+              "project": "S-PADMANABAN-2001_DriveScenario-Lab"
+            },
+            "output": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            }
+          },
+          {
+            "nodeId": "quality_1",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 2,
+            "startedAt": "2026-12-21T03:13:30.589Z",
+            "endedAt": "2026-12-21T03:13:54.553Z",
+            "input": {
+              "id": "tool_call_2f8a7833-5233-4e97-b7e2-b6575b4ca421",
+              "name": "quality_collect",
+              "ok": true,
+              "content": {
+                "findings": 41,
+                "gate": "OK"
+              },
+              "metadata": {
+                "durationMs": 756
+              }
+            },
+            "output": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            }
+          },
+          {
+            "nodeId": "quality_2",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 3,
+            "startedAt": "2026-12-21T03:13:54.557Z",
+            "endedAt": "2026-12-21T03:13:58.713Z",
+            "input": {
+              "id": "tool_call_781b186f-6047-4d83-8d57-9f3123280eb3",
+              "name": "quality_plan",
+              "ok": true,
+              "content": {
+                "action": "faster",
+                "reason": "Selected lead speed 16 km/h"
+              },
+              "metadata": {
+                "durationMs": 23894
+              }
+            },
+            "output": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            }
+          },
+          {
+            "nodeId": "quality_3",
+            "kind": "tool",
+            "status": "succeeded",
+            "superstep": 4,
+            "startedAt": "2026-12-21T03:13:58.716Z",
+            "endedAt": "2026-12-21T03:13:58.790Z",
+            "input": {
+              "id": "tool_call_734316ec-187a-40b9-b8a3-5473e8c66218",
+              "name": "quality_review",
+              "ok": true,
+              "content": {
+                "action": "pythonsecurity:S8707",
+                "reason": "Main gate OK / 41 findings retrieved / 0 eligible repairs"
+              },
+              "metadata": {
+                "durationMs": 4099
+              }
+            },
+            "output": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            },
+            "toolResult": {
+              "id": "tool_call_3116a3e7-d9eb-4ea4-86ee-60453d3aec4a",
+              "name": "quality_gate",
+              "ok": true,
+              "content": {
+                "status": "held",
+                "merge_allowed": false
+              },
+              "metadata": {
+                "durationMs": 20
+              }
+            }
+          },
+          {
+            "nodeId": "final",
+            "kind": "output",
+            "status": "succeeded",
+            "superstep": 5,
+            "startedAt": "2026-12-21T03:13:58.794Z",
+            "endedAt": "2026-12-21T03:13:58.795Z",
+            "input": {
+              "status": "held",
+              "merge_allowed": false
+            },
+            "output": {
+              "status": "held",
+              "merge_allowed": false
+            }
+          }
+        ],
+        "toolJournalRunId": "workflow_lineage_16ad10a4-260c-43aa-be06-c99602f796b3"
+      },
+      "graphFingerprint": "c503ab8291cb9b563c32e1959b78a5d208f6b180f473be531d2e2a3be35e61d6"
+    }
+  ]
+}

@@ -9,7 +9,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const parent = path.dirname(root);
 const project = path.basename(parent).toLowerCase() === 'worktrees' ? path.dirname(parent) : root;
 const entry = dir => path.join(dir, 'node_modules', '@future-agi', 'omega-core', 'dist', 'index.js');
-const omega = await import(pathToFileURL(fs.existsSync(entry(root)) ? entry(root) : entry(project)).href);
+const omegaFile=fs.existsSync(entry(root))?entry(root):entry(project);
+const bundle=path.join(path.dirname(omegaFile),'omega-project-bundle.mjs');
+const omega=await import(pathToFileURL(fs.existsSync(bundle)?bundle:omegaFile).href);
 const { defineWorkflow, toolStep, tool, createOmega } = omega;
 const args = process.argv.slice(2);
 const option = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
@@ -30,7 +32,17 @@ async function sonar(endpoint, params) {
   const url = new URL(`https://sonarcloud.io/api/${endpoint}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
   if (pr) url.searchParams.set('pullRequest', pr);
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+  let response;
+  for (let attempt=0; attempt<4; attempt++) {
+    try {
+      response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+      if (response.status !== 429 && response.status < 500) break;
+      if (attempt === 3) break;
+    } catch (error) {
+      if (attempt === 3) throw new Error(`Sonar connection failed: ${error.cause?.message || error.message}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000 * 2**attempt));
+  }
   if (!response.ok) throw new Error(`Sonar ${endpoint} returned HTTP ${response.status}`);
   return response.json();
 }

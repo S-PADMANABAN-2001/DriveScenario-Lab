@@ -1,0 +1,13 @@
+{
+  "status": "completed",
+  "started_utc": "2026-12-21T03:34:13.424966+00:00",
+  "map": "Town03",
+  "carla_server_version": "0.9.11",
+  "carla_client_version": "0.9.11",
+  "python": "3.7.9",
+  "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors",
+  "route_adjacent_side": "right",
+  "elapsed_wall_s": 68.25,
+  "sensor_errors": [],
+  "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"
+}

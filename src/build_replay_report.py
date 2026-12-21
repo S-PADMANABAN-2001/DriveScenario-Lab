@@ -33,11 +33,11 @@ def analyze(source):
             for variant, config in scenario["variants"].items():
                 headway = [r * config["range_scale"] / max(1.0, v + config["speed_adjustment_mps"]) for r, v in zip(s["target_range_m"], s["host_speed_mps"])]
                 min_headway = min(headway)
-                rows.append({"variant": variant, "label": config["label"], "metric_name": "Time headway", "metric_unit": "s", "metric_value": round(min_headway, 3), "criterion": criteria["acc_min_time_headway_s"], "criterion_text": "minimum headway ≥ POC demo parameter", "status": status(min_headway, criteria["acc_min_time_headway_s"], "min"), "series": [{"time": t, "value": round(v, 3)} for t, v in zip(s["time_s"], headway)], "annotation_time": scenario["cut_in_time_s"]})
+                rows.append({"variant": variant, "label": config["label"], "metric_name": "Time headway", "metric_unit": "s", "metric_value": round(min_headway, 3), "criterion": criteria["acc_min_time_headway_s"], "criterion_text": "minimum headway ≥ simulation demo parameter", "status": status(min_headway, criteria["acc_min_time_headway_s"], "min"), "series": [{"time": t, "value": round(v, 3)} for t, v in zip(s["time_s"], headway)], "annotation_time": scenario["cut_in_time_s"]})
         else:
             for variant, config in scenario["variants"].items():
                 lead = scenario["lane_crossing_time_s"] - config["warning_time_s"]
-                rows.append({"variant": variant, "label": config["label"], "metric_name": "Warning lead", "metric_unit": "s", "metric_value": round(lead, 3), "criterion": criteria["ldws_min_warning_lead_s"], "criterion_text": "warning lead ≥ POC demo parameter", "status": status(lead, criteria["ldws_min_warning_lead_s"], "min"), "metric_name": "Warning activation state (0/1)", "series": [{"time": t, "value": 1 if t >= config["warning_time_s"] else 0} for t in s["time_s"]], "annotation_time": config["warning_time_s"], "visibility_proxy": [{"time": t, "value": round(v, 3)} for t, v in zip(s["time_s"], s["marking_visibility_proxy"])]})
+                rows.append({"variant": variant, "label": config["label"], "metric_name": "Warning lead", "metric_unit": "s", "metric_value": round(lead, 3), "criterion": criteria["ldws_min_warning_lead_s"], "criterion_text": "warning lead ≥ simulation demo parameter", "status": status(lead, criteria["ldws_min_warning_lead_s"], "min"), "metric_name": "Warning activation state (0/1)", "series": [{"time": t, "value": 1 if t >= config["warning_time_s"] else 0} for t in s["time_s"]], "annotation_time": config["warning_time_s"], "visibility_proxy": [{"time": t, "value": round(v, 3)} for t, v in zip(s["time_s"], s["marking_visibility_proxy"])]})
         results.append({"scenario_id": scenario["scenario_id"], "feature": scenario["feature"], "title": scenario["title"], "question": scenario["question"], "reference_ids": scenario["reference_ids"], "variants": rows, "delta": round(rows[1]["metric_value"] - rows[0]["metric_value"], 3)})
     return {"schema_version": "0.1", "run_id": source["run_id"], "provenance": source["provenance"], "criteria_label": criteria["type"], "criteria": criteria, "scenarios": results, "generated_utc": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"), "references": {k: {"title": v[0], "url": v[1]} for k, v in REFERENCE.items()}}
 
@@ -106,7 +106,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     (out / "report.html").write_text(build_html(report), encoding="utf-8")
-    lines = ["# DriveScenario Lab — Replay POC", "", "> Illustrative synthetic fixture only; not CARLA or vehicle evidence.", "", "Run: `%s`" % report["run_id"], "", "All limits are explicitly labelled POC demo parameters, not OEM or regulatory criteria.", ""]
+    lines = ["# DriveScenario Lab — Replay simulation", "", "> Illustrative synthetic fixture only; not CARLA or vehicle evidence.", "", "Run: `%s`" % report["run_id"], "", "All limits are explicitly labelled simulation demo parameters, not OEM or regulatory criteria.", ""]
     for s in report["scenarios"]:
         lines.extend(["## %s — %s" % (s["feature"], s["title"]), "", s["question"], "", "| Variant | Metric | Status |", "|---|---:|---|"])
         for v in s["variants"]:

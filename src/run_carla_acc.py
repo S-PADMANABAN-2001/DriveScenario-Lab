@@ -1,4 +1,4 @@
-"""Small, deterministic CARLA 0.9.11 ACC cut-in proof of concept.
+"""Small, deterministic CARLA 0.9.11 ACC cut-in simulation.
 
 Uses CARLA map/actor ground truth (no camera or perception claim). Python 3.7 compatible.
 """
@@ -9,6 +9,7 @@ import json
 import math
 import os
 import random
+import threading
 import time
 import traceback
 from datetime import datetime, timezone
@@ -204,7 +205,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
                     throttle = max(0.0, min(0.45, 0.18 + 0.10 * speed_error))
                 elif in_lane and gap > 0:
                     if gap < desired_gap:
-                        # transparent POC proportional deceleration request, capped at 4 m/s^2
+                        # transparent simulation proportional deceleration request, capped at 4 m/s^2
                         decel = min(4.0, max(0.0, 0.22 * (desired_gap - gap) + max(0.0, rel_speed) * 0.7))
                         brake = min(0.8, decel / 6.0)
                         event = "ACC_BRAKE_REQUEST"
@@ -254,7 +255,7 @@ def run_one(client, map_name, gap_s, out_dir, seed):
             json.dump(metrics, f, indent=2)
         with open(os.path.join(out_dir, "events.json"), "w") as f:
             json.dump(events, f, indent=2)
-        cfg = {"scenario_id": SCENARIO_CONFIG.get("id"), "source": SCENARIO_CONFIG.get("source"), "scenario": "same-direction adjacent-lane cut-in", "control": "longitudinal ego uses CARLA physics; target trajectory is kinematic CARLA actor ground truth", "candidate_time_gap_s": gap_s, "standstill_gap_m": STANDSTILL_M, "ego_speed_target_kmh": EGO_TARGET_KMH, "lead_speed_kmh": LEAD_TARGET_KMH, "cut_in_start_s": CUT_IN_AT, "cut_in_duration_s": CUT_IN_DURATION, "fixed_delta_s": DT, "duration_s": DURATION, "random_seed": seed, "sensor_capture": {"camera_front": {"type": "sensor.camera.rgb", "width": CAMERA_WIDTH, "height": CAMERA_HEIGHT, "fov_deg": CAMERA_FOV, "sensor_tick_s": SENSOR_TICK}, "lidar_roof": {"type": "sensor.lidar.ray_cast", "channels": LIDAR_CHANNELS, "range_m": LIDAR_RANGE, "points_per_second": LIDAR_POINTS_PER_SECOND, "sensor_tick_s": SENSOR_TICK}}, "assessment": "POC parameters only; not OEM or regulatory limits"}
+        cfg = {"scenario_id": SCENARIO_CONFIG.get("id"), "source": SCENARIO_CONFIG.get("source"), "scenario": "same-direction adjacent-lane cut-in", "control": "longitudinal ego uses CARLA physics; target trajectory is kinematic CARLA actor ground truth", "candidate_time_gap_s": gap_s, "standstill_gap_m": STANDSTILL_M, "ego_speed_target_kmh": EGO_TARGET_KMH, "lead_speed_kmh": LEAD_TARGET_KMH, "cut_in_start_s": CUT_IN_AT, "cut_in_duration_s": CUT_IN_DURATION, "fixed_delta_s": DT, "duration_s": DURATION, "random_seed": seed, "sensor_capture": {"camera_front": {"type": "sensor.camera.rgb", "width": CAMERA_WIDTH, "height": CAMERA_HEIGHT, "fov_deg": CAMERA_FOV, "sensor_tick_s": SENSOR_TICK}, "lidar_roof": {"type": "sensor.lidar.ray_cast", "channels": LIDAR_CHANNELS, "range_m": LIDAR_RANGE, "points_per_second": LIDAR_POINTS_PER_SECOND, "sensor_tick_s": SENSOR_TICK}}, "assessment": "simulation parameters only; not OEM or regulatory limits"}
         with open(os.path.join(out_dir, "scenario.json"), "w") as f:
             json.dump(cfg, f, indent=2)
         meta = {"status": status, "started_utc": datetime.now(timezone.utc).isoformat(), "map": map_name, "carla_server_version": str(client.get_server_version()), "carla_client_version": str(client.get_client_version()), "python": "3.7.9", "mode": "synchronous, fixed-step, low-resolution RGB and LiDAR sensors", "route_adjacent_side": side, "elapsed_wall_s": round(time.time() - started, 2), "sensor_errors": final_errors, "evidence_scope": "CARLA RGB/LiDAR sensor samples plus map/actor ground truth; ego uses VehicleControl; ground-truth target boxes are annotations, not perception results"}
@@ -334,7 +335,7 @@ def main():
             json.dump({"status": "passed" if all(checks.values()) else "failed", "checks": checks, "scope": "scenario/pipeline acceptance only; not a safety assessment"}, f, indent=2)
         if not all(checks.values()):
             raise RuntimeError("ACC scenario acceptance failed; see acceptance.json and raw traces")
-        summary = {"run_id": run_id, "map": map_name, "runs": results, "caveat": "Repeatable CARLA proof of concept using ground-truth actor state. Controller and cut-in parameters are illustrative, not an OEM design or safety claim."}
+        summary = {"run_id": run_id, "map": map_name, "runs": results, "caveat": "Repeatable CARLA simulation using ground-truth actor state. Controller and cut-in parameters are illustrative, not an OEM design or safety claim."}
         with open(os.path.join(root, "comparison.json"), "w") as f:
             json.dump(summary, f, indent=2)
         print("COMPLETE " + run_id, file=log)

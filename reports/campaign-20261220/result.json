@@ -1,0 +1,14 @@
+{
+  "cycles": 151,
+  "six_hour_work_requirement_met": true,
+  "status": "completed",
+  "active_work_hours": 6.007,
+  "ended_utc": "2026-12-21T03:34:22.8991910Z",
+  "duration_hours": 6,
+  "active_work_seconds": 21626.1,
+  "min_free_memory_mb": 3000,
+  "resume_session": "G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-soak-20261220T195330Z",
+  "session": "acc-soak-20261220T195330Z",
+  "cooldown_minutes": 5,
+  "started_utc": "2026-12-20T19:53:30.6721862Z"
+}

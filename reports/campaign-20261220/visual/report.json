@@ -1,0 +1,112 @@
+{
+  "run_id": "acc-cutin-20261221T033155Z",
+  "map": "Town03",
+  "provenance": "CARLA 0.9.11, actor/map ground truth, synchronized fixed-step simulation; ego vehicle uses CARLA physics and VehicleControl. This does not test camera perception or represent a production ACC safety result.",
+  "acceptance": {
+    "status": "passed",
+    "checks": {
+      "both_runs_have_140_samples": true,
+      "ego_moved_in_both_runs": true,
+      "cut_in_entered_lane_in_both_runs": true,
+      "camera_captured_in_both_runs": true,
+      "lidar_captured_in_both_runs": true,
+      "sensor_callbacks_had_no_errors": true,
+      "brake_requested_in_both_runs": true,
+      "candidate_requested_braking_earlier": true,
+      "candidate_kept_larger_minimum_gap": true
+    },
+    "scope": "scenario/pipeline acceptance only; not a safety assessment"
+  },
+  "sensors": [
+    {
+      "label": "baseline",
+      "camera_count": 34,
+      "lidar_count": 170,
+      "camera": {
+        "frame": 22771,
+        "timestamp_s": 335.8071,
+        "file": "baseline-camera-brake.png",
+        "annotation": "CARLA ground-truth target bounding box"
+      },
+      "lidar": {
+        "frame": 22771,
+        "timestamp_s": 335.8071,
+        "file": "baseline-lidar-brake.svg",
+        "point_count": 1480
+      }
+    },
+    {
+      "label": "candidate",
+      "camera_count": 34,
+      "lidar_count": 170,
+      "camera": {
+        "frame": 22950,
+        "timestamp_s": 353.2811,
+        "file": "candidate-camera-brake.png",
+        "annotation": "CARLA ground-truth target bounding box"
+      },
+      "lidar": {
+        "frame": 22950,
+        "timestamp_s": 353.2811,
+        "file": "candidate-lidar-brake.svg",
+        "point_count": 1480
+      }
+    }
+  ],
+  "baseline": {
+    "time_gap_s": 1.2,
+    "metrics": {
+      "source": "derived from samples.csv",
+      "sample_count": 140,
+      "in_lane_samples": 134,
+      "ego_displacement_m": 75.842,
+      "camera_frames": 34,
+      "lidar_frames": 170,
+      "sensor_error_count": 0,
+      "min_positive_gap_m": 7.175,
+      "min_time_headway_s": 1.371,
+      "max_brake_command_0_1": 0.667,
+      "first_brake_event_s": 0.9
+    },
+    "events": [
+      {
+        "sim_time_s": 0.9,
+        "name": "ACC_BRAKE_REQUEST",
+        "gap_m": 17.199,
+        "desired_gap_m": 17.933
+      }
+    ]
+  },
+  "candidate": {
+    "time_gap_s": 1.8,
+    "metrics": {
+      "source": "derived from samples.csv",
+      "sample_count": 140,
+      "in_lane_samples": 134,
+      "ego_displacement_m": 73.091,
+      "camera_frames": 34,
+      "lidar_frames": 170,
+      "sensor_error_count": 0,
+      "min_positive_gap_m": 9.926,
+      "min_time_headway_s": 1.642,
+      "max_brake_command_0_1": 0.667,
+      "first_brake_event_s": 0.6
+    },
+    "events": [
+      {
+        "sim_time_s": 0.6,
+        "name": "ACC_BRAKE_REQUEST",
+        "gap_m": 20.74,
+        "desired_gap_m": 25.618
+      }
+    ]
+  },
+  "interpretation": {
+    "candidate_braked_earlier_by_s": 0.3,
+    "meaning": "The larger configured simulation time gap requested braking earlier in this cut-in run. This is a demonstrator result, not proof of safer real-world behavior."
+  },
+  "source": {
+    "title": "IIHS examines driver-assistance features in road and track tests",
+    "url": "https://www.iihs.org/news/detail/iihs-examines-driver-assistance-features-in-road-track-tests"
+  }
+}

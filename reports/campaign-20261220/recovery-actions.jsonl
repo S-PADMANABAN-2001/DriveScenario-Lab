@@ -1,0 +1,10 @@
+{"detail":{"kind":"carla","minutes":5},"utc":"2026-12-20T20:02:18.1627171Z","event":"cooldown"}
+{"detail":{"kind":"carla","gpu_ok":true,"free_mb":6191.0},"utc":"2026-12-20T20:07:13.4680754Z","event":"recovery_check"}
+{"detail":{"kind":"carla","gpu_ok":true,"free_mb":6272.0},"utc":"2026-12-20T20:08:14.6679743Z","event":"recovery_check"}
+{"detail":{"kind":"carla","number":1},"utc":"2026-12-20T20:08:14.7924973Z","event":"retry"}
+{"detail":{"kind":"review","recent_retries":0},"utc":"2026-12-20T23:10:44.4865495Z","event":"operator_review_required"}
+{"utc":"2026-12-20T23:13:02.2827801Z","event":"cooldown","detail":{"minutes":5,"kind":"checkpoint_io"}}
+{"utc":"2026-12-20T23:15:43.6714829Z","event":"recovery_check","detail":{"free_mb":5884.0,"kind":"checkpoint_io","gpu_ok":true}}
+{"utc":"2026-12-20T23:16:43.9016258Z","event":"recovery_check","detail":{"free_mb":5851.0,"kind":"checkpoint_io","gpu_ok":true}}
+{"utc":"2026-12-20T23:16:43.9181165Z","event":"retry","detail":{"number":1,"kind":"checkpoint_io"}}
+{"utc":"2026-12-21T03:34:26.5660836Z","event":"completed","detail":21626.1}
