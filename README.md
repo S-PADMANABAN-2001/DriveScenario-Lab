@@ -34,13 +34,6 @@ After ten minutes, the test runner interrupts cycle 5 (0:08). The checkpoint ret
 
 Selected fields from the [drill log](reports/campaign-20261220/demo/drill.jsonl) show which work repeated.
 
-~~~text
-Cycle   Attempt   Status        Complete evidence
-4       1         passed        yes
-5       1         interrupted   no
-5       2         passed        yes
-~~~
-
 [Checkpoint before interruption recovery](reports/campaign-20261220/demo/before.json) · [Final checkpoint](reports/campaign-20261220/demo/after.json) · [Drill event log](reports/campaign-20261220/demo/drill.jsonl)
 
 ## Architecture
