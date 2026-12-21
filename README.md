@@ -16,7 +16,16 @@ A campaign starts with a requirement, a driving maneuver, and a set of allowed v
 
 The preview shows accelerated excerpts. Open the full recording to inspect the agent decisions, distance plot (0:29), camera and LiDAR comparison (0:44), and supervisor history and morning report (1:04).
 
-[**▶ Watch the campaign in progress · 0:30**](reports/campaign-20261220/demo/live-dashboard-2.mp4) · Live baseline capture at 1 h 27 min of accepted testing.
+### Live recovery drill
+
+These two recordings follow a separate ten-minute CARLA drill. Four completed cycles stayed on record when the fifth was interrupted. On restart, the runner retried cycle 5 and passed.
+
+| Recording | What to watch |
+| --- | --- |
+| [▶ Live simulation · 2:08](reports/campaign-20261220/demo/live-sensors.mp4) | Camera and LiDAR updates at 0:16, supervisor history at 0:38, and the changing vehicle gap at 1:00. |
+| [▶ Interruption and restart · 2:54](reports/campaign-20261220/demo/interrupt-resume.mp4) | Interrupted state at 0:08, retry at 0:38, resumed sensor capture at 0:53, and five completed cycles at 2:52. |
+
+[Checkpoint before interruption recovery](reports/campaign-20261220/demo/before.json) · [Final checkpoint](reports/campaign-20261220/demo/after.json) · [Drill event log](reports/campaign-20261220/demo/drill.jsonl)
 
 ## Architecture
 

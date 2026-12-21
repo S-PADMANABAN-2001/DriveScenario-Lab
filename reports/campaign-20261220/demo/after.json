@@ -1,0 +1,14 @@
+{
+  "started_utc": "2026-12-21T04:40:47.5451069Z",
+  "carla_pid": null,
+  "last_completed_cycle": 5,
+  "updated_utc": "2026-12-21T04:53:31.0810835Z",
+  "active_work_seconds": 642.3,
+  "pending_cycle": null,
+  "session": "acc-soak-20261221T044047Z",
+  "status": "drill_complete",
+  "free_memory_mb": 4641.0,
+  "run_dir": "G:\\NightShift_H\\DriveScenario-Lab\\runs\\acc-cutin-20261221T045120Z",
+  "target_work_seconds": 3600,
+  "duration_hours": 1
+}
