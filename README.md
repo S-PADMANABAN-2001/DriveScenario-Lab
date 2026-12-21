@@ -1,10 +1,79 @@
 # DriveScenario Lab
 
-DriveScenario Lab tests adaptive cruise control (ACC) in CARLA. It runs the same cut-in maneuver with two following intervals, measures the response, and saves synchronized camera, LiDAR, and vehicle data for review.
+**Automated scenario testing for automotive software**
 
-[Campaign results](reports/campaign-20261220/) · [Operations](docs/operations.md) · [Requirements](requirements/acc_traceability.json) · [SonarQube](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
+DriveScenario Lab helps engineers answer a release question. When a controller or driving policy changes, which driving conditions improve, which regress, and what evidence explains the difference?
 
-## How much difference does a longer following interval make?
+A campaign starts with a requirement, a driving maneuver, and a set of allowed variations. Agents select the next test conditions from recent results. The simulator runs the current implementation (**baseline**) and the proposed change (**candidate**) under matching conditions. Each comparison links the requirement to measured behavior, sensor recordings, and a decision.
+
+[Architecture](#architecture) · [Screen recordings](#screen-recordings) · [Campaign evidence](reports/campaign-20261220/) · [Operations](docs/operations.md) · [SonarQube](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    R["Requirement and scenario template"] --> P
+    subgraph O["Omega workflow"]
+        A["Analyst · assess recent runs"] --> P["Planner · choose test conditions"]
+        P --> S["CARLA · run baseline and candidate"]
+        S --> V["Measure response and validate requirements"]
+        V --> E["Save evidence and checkpoint"]
+        E -->|Next window| A
+        Q["Quality agent · triage findings"] -->|Eligible repair| T["Tirion · propose patch"]
+        Q -->|Hold| H["Record review decision"]
+    end
+    E --> D["Live dashboard and morning report"]
+    E --> Q
+    M["SonarQube · main branch"] --> Q
+    T --> B["Validate patch and open pull request"]
+    B --> G{"GitHub and Sonar checks pass?"}
+    G -->|Yes| C["Verify commit and merge eligibility"]
+    G -->|No| H
+    H --> D
+```
+
+### Agents and responsibilities
+
+[Omega](scripts/run_omega_quality.mjs) coordinates the handoffs. Three [local Qwen roles](scripts/night_agents.mjs) make decisions between simulation windows. The simulator, requirement checks, and packaging run as [workflow steps](scripts/run_omega_acc.mjs).
+
+| Role | Decision | Recorded output |
+| --- | --- | --- |
+| Analyst | Assess recent measurements and sensor errors. Continue with a reference case, explore another condition, or pause for unreliable evidence. | [Assessment](reports/campaign-20261220/agents/Analyst-decision.json) |
+| Planner | Select a permitted parameter value using the assessment and recent coverage. Write the next scenario configuration. | [Scenario](reports/campaign-20261220/agents/scenario.json) |
+| Quality | Read the main quality gate and open findings. Prioritize a rule for review or request a supported repair. | [Decision](reports/campaign-20261220/agents/Quality-decision.json) |
+
+[Omega execution trace](reports/campaign-20261220/agents/workflow-result.json) · [Checkpoint recovery](reports/campaign-20261220/recovery/recovery.json)
+
+### How Tirion and SonarQube work together
+
+When the Quality agent selects an eligible finding, [the repair workflow](scripts/repair.mjs) sends Tirion the affected source and a constrained edit request. The current policy permits a UTC timestamp correction in the replay reporter. The publisher verifies the proposed change, opens a pull request, and checks the proposed commit, base revision, Sonar findings, and CI results before merging.
+
+[PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records the earlier timestamp change. During the recorded campaign, all 12 reviews held publication. The [last review](reports/campaign-20261220/agents/gate-decision.json) found no eligible repair among 41 open findings. The code quality gate and the vehicle behavior checks answer separate questions.
+
+## Application scope
+
+Dynamic test generation currently varies parameters within a defined maneuver. Adding a new driving function requires a scenario template, an adapter that exchanges signals with the system under test, and measurable acceptance criteria.
+
+| Application | Conditions to vary | Measurements | Status |
+| --- | --- | --- | --- |
+| Adaptive cruise control | Lead speed during a cut-in | Brake timing, gap, headway | Implemented in CARLA |
+| Lane departure warning | Lane curvature, drift rate | Warning timing relative to lane crossing | Proposed adapter |
+| Vision-language-action (VLA) driving policy | Route instruction, traffic layout, visual context | Instruction completion, trajectory deviation, interventions | Proposed adapter |
+
+A VLA comparison would feed timestamped camera observations and a route instruction to two policy versions. An adapter would translate their actions into simulator controls and log model versions, inputs, actions, and resulting trajectories for comparison.
+
+## Screen recordings
+
+Select a dashboard preview to open its 30-second MP4. The clock shows accumulated time in accepted cycles. [Capture timestamps](reports/campaign-20261220/demo/recordings.jsonl) record the original sampling intervals.
+
+| Initial calibration | Speed variation | Later campaign window |
+| --- | --- | --- |
+| [![Initial baseline capture](docs/dashboard-1.jpg)](reports/campaign-20261220/demo/live-dashboard-1.mp4) | [![Planner selects 14 km/h](docs/dashboard-2.jpg)](reports/campaign-20261220/demo/live-dashboard-2.mp4) | [![Campaign progress past three hours](docs/dashboard-3.jpg)](reports/campaign-20261220/demo/live-dashboard-3.mp4) |
+| [▶ Reference case](reports/campaign-20261220/demo/live-dashboard-1.mp4) | [▶ 1 h 27 min](reports/campaign-20261220/demo/live-dashboard-2.mp4) | [▶ 3 h 01 min](reports/campaign-20261220/demo/live-dashboard-3.mp4) |
+
+## Case study · Adaptive cruise control
+
+The [ACC requirements](requirements/acc_traceability.json) define a paired test. Across 151 comparisons, the planner selected lead speeds of 14 km/h (63 pairs), 15 km/h (14 pairs), and 16 km/h (74 pairs). The following measurements are from the final pair.
 
 A slower vehicle moves into the test car’s lane in Town03. The baseline controller targets a 1.2-second following interval. The candidate uses 1.8 seconds. In the final recorded pair, the candidate requested braking **0.3 seconds earlier** and retained **2.751 metres more space** at the smallest positive gap.
 
@@ -17,13 +86,6 @@ A slower vehicle moves into the test car’s lane in Town03. The baseline contro
 [Paired measurements](reports/campaign-20261220/measurements/) · [Acceptance checks](reports/campaign-20261220/visual/acceptance.json)
 
 The controller uses CARLA vehicle positions and lane geometry. Camera and LiDAR captures support inspection. These measurements describe the simulated maneuver. Road performance requires separate validation.
-
-## Workflow
-
-1. **Plan** — Omega passes recent measurements to a local Qwen analyst. The planner selects a lead speed of 14, 15, or 16 km/h.
-2. **Simulate** — CARLA runs each controller setting with the same scenario parameters. The runner records commands, vehicle motion, and sensor frames.
-3. **Validate** — Omega coordinates report generation, requirement checks, security review, and packaging. Each completed pair has a manifest and a checkpoint.
-4. **Review** — The quality agent reads SonarQube findings. Tirion can propose a narrowly scoped UTC timestamp repair. The publisher checks the patch and requires passing GitHub and Sonar checks before merging an eligible change.
 
 ## Run on a configured Windows host
 
