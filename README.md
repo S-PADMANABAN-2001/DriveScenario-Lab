@@ -16,14 +16,30 @@ A campaign starts with a requirement, a driving maneuver, and a set of allowed v
 
 The preview shows accelerated excerpts. Open the full recording to inspect the agent decisions, distance plot (0:29), camera and LiDAR comparison (0:44), and supervisor history and morning report (1:04).
 
-### Live recovery drill
+### Live simulation
 
-These two recordings follow a separate ten-minute CARLA drill. Four completed cycles stayed on record when the fifth was interrupted. On restart, the runner retried cycle 5 and passed.
+[**▶ Watch the sensors update during a test · 2:08**](reports/campaign-20261220/demo/live-sensors.mp4)
 
-| Recording | What to watch |
-| --- | --- |
-| [▶ Live simulation · 2:08](reports/campaign-20261220/demo/live-sensors.mp4) | Camera and LiDAR updates at 0:16, supervisor history at 0:38, and the changing vehicle gap at 1:00. |
-| [▶ Interruption and restart · 2:54](reports/campaign-20261220/demo/interrupt-resume.mp4) | Interrupted state at 0:08, retry at 0:38, resumed sensor capture at 0:53, and five completed cycles at 2:52. |
+[![Live CARLA camera frames, LiDAR scans and gap measurements](docs/live-sensors.gif)](reports/campaign-20261220/demo/live-sensors.mp4)
+
+In this separate recovery drill, the front camera shows the cut-in while the roof LiDAR captures the scene from above (0:16). The supervisor history records each completed pair (0:38). Follow the two traces at 1:00 to see how the distance between vehicles changes under each following policy.
+
+### Interruption and recovery
+
+[**▶ Watch the fifth cycle recover · 2:54**](reports/campaign-20261220/demo/interrupt-resume.mp4)
+
+[![The dashboard changes from interrupted to retry, resumes sensor capture and finishes with five passed cycles](docs/interrupt-resume.gif)](reports/campaign-20261220/demo/interrupt-resume.mp4)
+
+After ten minutes, the test runner interrupts cycle 5 (0:08). The checkpoint retains four completed cycles and 514.1 seconds of accepted work. The runner retries the unfinished pair (0:38), sensor capture resumes (0:53), and the dashboard reaches five passed cycles (2:52).
+
+Selected fields from the [drill log](reports/campaign-20261220/demo/drill.jsonl) show which work repeated.
+
+~~~text
+Cycle   Attempt   Status        Complete evidence
+4       1         passed        yes
+5       1         interrupted   no
+5       2         passed        yes
+~~~
 
 [Checkpoint before interruption recovery](reports/campaign-20261220/demo/before.json) · [Final checkpoint](reports/campaign-20261220/demo/after.json) · [Drill event log](reports/campaign-20261220/demo/drill.jsonl)
 
@@ -68,6 +84,39 @@ flowchart TD
 When the Quality agent selects an eligible finding, [the repair workflow](scripts/repair.mjs) sends Tirion the affected source and a constrained edit request. The current policy permits a UTC timestamp correction in the replay reporter. The publisher verifies the proposed change, opens a pull request, and checks the proposed commit, base revision, Sonar findings, and CI results before merging.
 
 [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records the earlier timestamp change. During the recorded campaign, all 12 reviews held publication. The [last review](reports/campaign-20261220/agents/gate-decision.json) found no eligible repair among 41 open findings. The code quality gate and the vehicle behavior checks answer separate questions.
+
+### Omega execution log
+
+The [final campaign review](reports/campaign-20261220/agents/workflow-result.json) completed all four workflow steps. Each row shows the recorded UTC start time, tool name, and execution status.
+
+~~~text
+21-12-2026 03:13:29  quality_collect    succeeded
+21-12-2026 03:13:30  quality_plan       succeeded
+21-12-2026 03:13:54  quality_review     succeeded
+21-12-2026 03:13:58  quality_gate       succeeded
+~~~
+
+The planner selected 16 km/h. The quality review found 41 open findings and zero eligible repairs, so the gate step recorded a hold.
+
+### Tirion repair log
+
+The following fields come from the earlier Tirion execution for [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2/files). Tirion proposed a timezone-aware UTC timestamp while preserving the report format. The publisher separately verified the checks and merged the change.
+
+~~~json
+{
+  "outcome": {
+    "status": "completed"
+  },
+  "exit_code": 0,
+  "exit_classification": "success",
+  "tools": {
+    "calls": 4,
+    "successes": 4,
+    "errors": 0,
+    "denials": 0
+  }
+}
+~~~
 
 ## Application scope
 
