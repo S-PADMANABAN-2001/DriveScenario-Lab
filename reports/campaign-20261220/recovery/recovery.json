@@ -1,0 +1,11 @@
+{
+  "source": "acc-cutin-20261221T033155Z",
+  "mode": "offline",
+  "status": "passed",
+  "resumed_steps": [
+    "stage_4_requirements",
+    "stage_5_security",
+    "stage_6_package",
+    "final"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "checked_utc": "2026-12-21T03:34:16.917Z",
+  "run_id": "acc-cutin-20261221T033155Z",
+  "status": "passed",
+  "items": [
+    {
+      "id": "ACC-REQ-001",
+      "status": "evidence_present",
+      "evidence": [
+        "scenario.json",
+        "samples.csv",
+        "events.json"
+      ]
+    },
+    {
+      "id": "ACC-REQ-002",
+      "status": "evidence_present",
+      "evidence": [
+        "comparison.json",
+        "metrics.json",
+        "summary.md"
+      ]
+    },
+    {
+      "id": "ACC-REQ-003",
+      "status": "evidence_present",
+      "evidence": [
+        "sensor_manifest.jsonl",
+        "sensors/camera_front/*.png",
+        "sensors/lidar_roof/*.bin",
+        "metadata.json"
+      ]
+    },
+    {
+      "id": "ACC-REQ-004",
+      "status": "passed",
+      "evidence": [
+        "acceptance.json",
+        "report.html"
+      ]
+    }
+  ],
+  "scope": "Evidence presence and demonstrator acceptance only; no safety approval."
+}

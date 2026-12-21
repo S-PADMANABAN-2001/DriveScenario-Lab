@@ -1,31 +1,33 @@
-# DriveScenario Lab • 2 minutes 50 seconds
+# DriveScenario Lab demo · 2 minutes 50 seconds
 
-Record at 1080p. Prepare the final pair report, morning report, terminal and GitHub tabs. Hide notifications and credentials. Label recorded footage and any time cuts.
+Record the visual report, a terminal and the Sonar dashboard. Hide credentials and notifications. Label the saved dashboard clips and any time cuts.
 
-## 0:00–0:20 • A car cuts in
+## 0:00–0:25 · The road problem
 
-Show the two camera panels in runs/acc-cutin-20261220T100604Z/report.html. Say “A slower car enters your lane. Would a longer following interval give the vehicle more room to respond? We compared the current setting against one proposed change in CARLA.”
+Open reports/campaign-20261220/visual/report.html. Say “A slower car enters our lane. We compare two following intervals in CARLA to see when the controller requests braking.”
 
-## 0:20–0:45 • What changed
+## 0:25–0:50 · The measured difference
 
-Show the brake trace and LiDAR. Say “The baseline asks for 1.2 seconds. The candidate asks for 1.8. In this pair the candidate requested braking three tenths of a second earlier. The smallest positive gap grew by 2.751 meters. CARLA supplied the vehicle positions. The camera and LiDAR let us inspect the event.”
+Show the camera panels, LiDAR and brake chart. Say “The candidate requested braking at 0.6 seconds, compared with 0.9 seconds for the baseline. The smallest positive gap increased from 7.175 to 9.926 meters in this pair.”
 
-## 0:45–1:10 • Who decides
+## 0:50–1:20 · Agents at work
 
-Open an agents folder. Show evidence.json, Analyst-decision.json, Planner-decision.json and scenario.json. Say “Omega hands the measurements to local Qwen roles. The analyst reads recent evidence. The planner picks a permitted speed. A quality reviewer reads Sonar results. This campaign repeated one speed. We added a coverage rule for future runs.”
+Play a saved dashboard clip from reports/campaign-20261220/demo. Open agents/Analyst-decision.json, Planner-decision.json and workflow-result.json in the same evidence folder. Say “Omega passes measurements to local model roles. The planner chooses a permitted speed. The quality reviewer reads Sonar and held publication because no finding matched the approved repair policy.”
 
-## 1:10–1:40 • Code review
+## 1:20–1:45 · Tirion and Sonar
 
-Show merged PR #2, its timestamp diff, both successful checks and the Sonar main gate. Show a real Tirion result with personal details hidden if available. Say “This earlier repair illustrates our narrow change policy. Tirion proposes a UTC correction. The publisher checks the exact change and the PR checks. In the overnight session all 17 review decisions held publication.” Never imply a new PR was generated during the session.
+Show the earlier merged PR #2 at https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2 and the Sonar dashboard. Show the passing main quality gate. Explain that the earlier UTC repair is separate from this campaign, which merged no changes. Show a saved Tirion result if available.
 
-## 1:40–2:15 • Pull the plug
+## 1:45–2:20 · Recovery
 
-Record the command below from the repository. Show the checkpoint and resumed steps. Say “This is a controlled stop using copied evidence. Omega resumes at requirements, checks security and packages the result. The simulator and report stages stay complete.” Then show cycle 139 in soak.jsonl alongside recovery-actions.jsonl. Explain the supervisor was upgraded and relaunched after the crash.
+Run the controlled drill on copied evidence.
 
 ~~~powershell
-.\scripts\recovery_drill.ps1 -Run acc-cutin-20261220T100604Z
+.\scripts\recovery_drill.ps1 -Run acc-cutin-20261221T033155Z
 ~~~
 
-## 2:15–2:50 • Morning decision
+Show the resumed requirements, security and package steps. Show recovery-actions.jsonl for the actual campaign interruption and restart.
 
-Show the morning report, result.json and the failure history. Say “We collected 172 accepted pairs and six hours of successful cycle work over a campaign lasting about 21 and a half hours. Some restarts required help. Our next decision is to test other closing speeds and comfort limits before recommending the change.” End on the evidence links.
+## 2:20–2:50 · Morning report
+
+Open reports/campaign-20261220/morning-report.md. Say “The campaign completed 151 accepted pairs and six hours of credited cycle work over about seven hours and forty minutes. It preserved interruptions and recovery records. The next step is broader scenario coverage.”

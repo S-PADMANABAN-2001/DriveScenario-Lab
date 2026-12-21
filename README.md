@@ -14,16 +14,15 @@ DriveScenario Lab connects an automotive requirement to a repeatable CARLA maneu
 | First brake request | 0.9 s | 0.6 s |
 | Smallest positive gap | 7.175 m | 9.926 m |
 
-The candidate requested braking 0.3 seconds earlier and retained 2.751 meters more space at the minimum positive gap. These are final-pair observations from acc-cutin-20261220T100604Z. Vehicle positions came from CARLA. Camera and LiDAR captures support visual inspection.
+The candidate requested braking 0.3 seconds earlier and retained 2.751 meters more space at the minimum positive gap. These are final-pair observations from acc-cutin-20261221T033155Z. Vehicle positions came from CARLA. Camera and LiDAR captures support visual inspection.
 
 ## Campaign evidence
 
-Session acc-soak-20261219T123928Z logged 172 accepted pairs at 16 km/h. Successful cycle time totaled 6 h 00 min 19 s across 21 h 29 min elapsed. Two failed attempts and manual interventions remain recorded. This result measures repeatability. Independent unattended operation for six consecutive hours remains unverified.
+Session acc-soak-20261220T195330Z completed 151 accepted pairs. Credited cycle work totaled 6 h 00 min 26 s across 7 h 40 min elapsed. The log records scheduled cooling, a CARLA interruption and a checkpoint-write interruption followed by recovery. Active cycle time excludes cooling and agent review time.
 
-Omega coordinates simulation, reporting, requirement checks, local security review and packaging. Local Qwen roles assess evidence and select bounded actions between windows. The updated planner tracks recent lead speeds. The revised rotation still needs live verification.
+The 12 saved Omega reviews read Sonar findings and local model decisions. The latest main gate was OK, with 41 open findings and zero eligible automated repairs. Publication was held; no code changes were merged during this campaign. Earlier [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) records a UTC repair.
 
-All 17 saved main gate responses were OK and all 17 publication decisions were held. [PR #2](https://github.com/S-PADMANABAN-2001/DriveScenario-Lab/pull/2) documents the earlier UTC change. Tirion repair support is limited to that approved transformation. [Sonar dashboard](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
-
+[Campaign evidence](reports/campaign-20261220/README.md) · [Final visual report](reports/campaign-20261220/visual/report.html) · [Sonar dashboard](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
 ## Start on the configured workstation
 
 ~~~powershell

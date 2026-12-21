@@ -1,0 +1,17 @@
+{"at":"2026-12-21T03:36:02.700Z","kind":"workflow.started","nodeId":null}
+{"at":"2026-12-21T03:36:02.719Z","kind":"workflow.superstep.started","nodeId":null}
+{"at":"2026-12-21T03:36:02.738Z","kind":"workflow.step.started","nodeId":"input"}
+{"at":"2026-12-21T03:36:02.756Z","kind":"workflow.step.finished","nodeId":"input"}
+{"at":"2026-12-21T03:36:02.790Z","kind":"workflow.checkpointed","nodeId":null}
+{"at":"2026-12-21T03:36:02.813Z","kind":"workflow.superstep.started","nodeId":null}
+{"at":"2026-12-21T03:36:02.854Z","kind":"workflow.step.started","nodeId":"stage_1_scenario"}
+{"at":"2026-12-21T03:36:02.987Z","kind":"workflow.step.finished","nodeId":"stage_1_scenario"}
+{"at":"2026-12-21T03:36:02.989Z","kind":"workflow.checkpointed","nodeId":null}
+{"at":"2026-12-21T03:36:02.993Z","kind":"workflow.superstep.started","nodeId":null}
+{"at":"2026-12-21T03:36:02.995Z","kind":"workflow.step.started","nodeId":"stage_2_simulate"}
+{"at":"2026-12-21T03:36:03.113Z","kind":"workflow.step.finished","nodeId":"stage_2_simulate"}
+{"at":"2026-12-21T03:36:03.115Z","kind":"workflow.checkpointed","nodeId":null}
+{"at":"2026-12-21T03:36:03.119Z","kind":"workflow.superstep.started","nodeId":null}
+{"at":"2026-12-21T03:36:03.121Z","kind":"workflow.step.started","nodeId":"stage_3_report"}
+{"at":"2026-12-21T03:36:05.517Z","kind":"workflow.step.finished","nodeId":"stage_3_report"}
+{"at":"2026-12-21T03:36:05.518Z","kind":"workflow.checkpointed","nodeId":null}

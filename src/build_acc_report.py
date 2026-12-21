@@ -206,7 +206,7 @@ A slower vehicle entered the ego car's lane. The 1.8 s time-gap candidate reques
 
 ## Provenance and limits
 
-CARLA 0.9.11, Town03, fixed 0.1 s steps, seed 7. Ego vehicle used CARLA physics and longitudinal `VehicleControl`. The target followed a deterministic kinematic trajectory. Positions and lane occupancy came from CARLA actor/map ground truth; there were no camera or perception sensors. These settings are simulation parameters, not OEM or regulatory limits. This run does not establish real-world safety or production readiness.
+CARLA 0.9.11, Town03, fixed 0.1 s steps, seed 7. Ego vehicle used CARLA physics and longitudinal `VehicleControl`. The target followed a deterministic kinematic trajectory. Positions and lane occupancy came from CARLA actor/map ground truth; camera and LiDAR captured supplementary evidence. The controller used actor/map ground truth. These settings are simulation parameters, not OEM or regulatory limits. This run does not establish real-world safety or production readiness.
 
 Scenario/pipeline acceptance: %d of %d checks passed (`acceptance.json`). This checks that the demo scenario and response occurred; it is not a safety assessment.
 
