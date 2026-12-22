@@ -2,6 +2,8 @@
 
 **Automated scenario testing for automotive software**
 
+[**Watch the full demo on YouTube (2:59)**](https://youtu.be/e9ynS1q-5gQ) · Follow an ACC test in CARLA, see Tirion and SonarQube review a code change, and watch the agents resume an interrupted run.
+
 DriveScenario Lab helps engineers answer a release question. When a controller or driving policy changes, which driving conditions improve, which regress, and what evidence explains the difference?
 
 A campaign starts with a requirement, a driving maneuver, and a set of allowed variations. Agents select the next test conditions from recent results. The simulator runs the current implementation (**baseline**) and the proposed change (**candidate**) under matching conditions. Each comparison links the requirement to measured behavior, sensor recordings, and a decision.
