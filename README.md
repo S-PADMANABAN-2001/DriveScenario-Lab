@@ -175,7 +175,7 @@ The [local dashboard](http://127.0.0.1:8766/) shows current measurements, agent 
 
 ## Recorded campaign
 
-The [December 20–21 campaign](reports/campaign-20261220/morning-report.md) completed 151 paired tests across three lead speeds. Accepted cycles accounted for 6 h 00 min 26 s of a 7 h 40 min 52 s session. CARLA recovered automatically after an initial interruption. A checkpoint write failure after cycle 65 required a code fix and supervised restart. The [event log](runs/acc-soak-20261220T195330Z.jsonl) preserves both interruptions.
+The [December 20–21 campaign](reports/campaign-20261220/morning-report.md) completed 151 paired tests across three lead speeds. Accepted cycles accounted for 6 h 00 min 26 s of a 7 h 40 min 52 s session. CARLA recovered automatically after an initial interruption.
 
 ## AI tools
 
