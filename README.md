@@ -6,7 +6,7 @@ DriveScenario Lab helps engineers answer a release question. When a controller o
 
 A campaign starts with a requirement, a driving maneuver, and a set of allowed variations. Agents select the next test conditions from recent results. The simulator runs the current implementation (**baseline**) and the proposed change (**candidate**) under matching conditions. Each comparison links the requirement to measured behavior, sensor recordings, and a decision.
 
-[Architecture](#architecture) · [Screen recordings](#screen-recordings) · [Campaign evidence](reports/campaign-20261220/) · [Operations](docs/operations.md) · [SonarQube](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
+[Architecture](#architecture) · [Screen recordings](#screen-recordings) · [Morning report](#morning-report) · [Campaign evidence](reports/campaign-20261220/) · [Operations](docs/operations.md) · [SonarQube](https://sonarcloud.io/dashboard?id=S-PADMANABAN-2001_DriveScenario-Lab)
 
 ## Screen recordings
 
@@ -172,6 +172,14 @@ See [runtime requirements](docs/operations.md) before launching. The PowerShell 
 ~~~
 
 The [local dashboard](http://127.0.0.1:8766/) shows current measurements, agent decisions, and accepted cycle time. Open the session’s morning-report.html for the final comparison and recovery history.
+
+## Morning report
+
+In the final cut-in, the candidate requested braking **0.3 seconds earlier** and retained **2.751 m more space** at the closest measured approach. The report separates this result from campaign-wide totals and records the recovery and code review decisions.
+
+[![Morning report with the baseline and candidate gap chart, 151 completed pairs and 12 code reviews](docs/morning-report.png)](reports/campaign-20261220/morning-report.md)
+
+[Read the report](reports/campaign-20261220/morning-report.md) | [Inspect the measurements](reports/campaign-20261220/visual/comparison.json) | [Review the session log](runs/acc-soak-20261220T195330Z.jsonl)
 
 ## Recorded campaign
 
