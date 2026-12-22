@@ -52,7 +52,7 @@ The [recovery drill](../scripts/recovery_drill.ps1) operates on a copy of a loca
 
 GitHub Actions reads the SONAR_PROJECT_KEY and SONAR_ORGANIZATION repository variables and the SONAR_TOKEN secret. Use CI-based Sonar analysis with automatic analysis disabled. Python tests produce coverage data. Static analysis also covers PowerShell and JavaScript.
 
-The campaign launcher enables repair mode. With GitHub write access, an eligible repair can open and merge a pull request. Publication requires a matching patch, unchanged base, passing checks on the proposed commit, and no open pull-request findings. A held decision leaves the code unchanged.
+The supervised workflow enables repair mode. With GitHub write access, an eligible repair can open and merge a pull request. Publication requires a matching patch, unchanged base, passing checks on the proposed commit, and no open pull-request findings. A held decision leaves the code unchanged.
 
 ## Technical references
 
